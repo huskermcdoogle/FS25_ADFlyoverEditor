@@ -2,19 +2,39 @@
 <!-- The in-game test plan for the next test build (scripts/editor/TestPanel.lua). tools/testbuild.sh packs
      this file into the zip as testplan.xml; @BUILD@ becomes the build number. One test element per check:
      auto="build" ticks itself when the running build is this plan's; passLog / failLog are Lua patterns
-     matched against the editor's own log lines. A click always wins.
-     MULTIPLAYER: the host and the player each run this card on their own PC. -->
-<testPlan title="MP BETA: two players editing" build="@BUILD@">
-    <test id="build" title="The game loaded this build" auto="build"
-          hint="Ticks itself: the running build is the one this plan was packed with."/>
-    <test id="mpStarted" title="Multiplayer side started" passLog="multiplayer %- started as"
+     matched against the editor's own log lines. A click always wins. The panel numbers the steps itself.
+
+     MP BETA CAUGHT UP WITH 1.0.3.4 (2026-11-06). Steps 2-6 in single player on Welker Farms (savegame3):
+     a quick look that the 1.0.3.4 features still work on the beta. Steps 7-10 in multiplayer: you host,
+     a second PC joins; each PC runs the card on its own. -->
+<testPlan title="MP beta + 1.0.3.4 - smoke test" build="@BUILD@">
+    <test id="build" title="The game loaded this test version" auto="build"
+          hint="Load Welker Farms (savegame3), single player. This ticks by itself."/>
+
+    <test id="slice" title="SP: height slice over a shed"
+          passLog="height slice: the mouse is on point id="
+          hint="Over a shed with points on its floor, press G. The roof goes. Hold the mouse on a floor point. Ticks by itself. G again."/>
+    <test id="moveDrop" title="SP: drop a point on a floor"
+          passLog="%(move drop id=%d+%).*floor '[^']*' group 0x%x+ up [%d%.]+ kept"
+          hint="Move tool: drag a point onto a shed floor or concrete pad and let go. Ticks itself if the floor is seen. Q to undo."/>
+    <test id="splineEnds" title="SP: spline joins both lane ends"
+          passLog="joined both ends"
+          hint="Spline tool. At a two-lane road end, click 1 m off one lane end, round a loop, 1 m off the other. Right-click. Ticks by itself. Q."/>
+    <test id="freshT" title="SP: fresh T at x -207, z -926"
+          passLog="a new junction %(no number yet.*the mod's T fitted"
+          hint="Junction tool, clear + build. Click the T at x -207, z -926 (card: junction: new). Right-click. Ticks by itself."/>
+    <test id="tUndo" title="SP: undo takes the T and its number back"
+          passLog="junction numbers %- undo of .*took back j%d+"
+          hint="Press Q. The T goes and the card says junction: new again. Ticks by itself."/>
+
+    <test id="mpStarted" title="MP: multiplayer side started" passLog="multiplayer %- started as"
           failLog="multiplayer could not start"
-          hint="Ticks itself when the game starts the multiplayer side (host or player)."/>
-    <test id="shared" title="An edit shows on the other PC"
+          hint="Host a multiplayer game (any save with AutoDrive); the second PC joins. Ticks itself on each PC."/>
+    <test id="shared" title="MP: an edit shows on the other PC"
           failLog="applying a change failed"
-          hint="One of you moves or adds a few points. The other sees them within a second."/>
-    <test id="sameSpot" title="Same spot: one of you is told" passLog="is working there"
+          hint="One of you moves or adds a few points. The other sees them within a second. PASS if so."/>
+    <test id="sameSpot" title="MP: same spot, one of you is told" passLog="is working there"
           hint="Both edit the same few points at the same moment. One edit goes through; the other is told who is working there (ticks itself)."/>
-    <test id="undoOther" title="Undo after the other changed your spot" passLog="changed that spot"
-          hint="You move a point, the other moves it again, you press undo: it skips that move and names them (ticks itself)."/>
+    <test id="undoOther" title="MP: undo after the other changed your spot" passLog="changed that spot"
+          hint="You move a point, the other moves it again, you press Q: it skips that move and names them (ticks itself)."/>
 </testPlan>

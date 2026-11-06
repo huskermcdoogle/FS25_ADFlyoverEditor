@@ -192,12 +192,20 @@ end
 --- The graph as it stands right now: the real objects, each with a copy of its values, and where
 --- every vehicle's destinations stand.
 local function captureState(label)
+    -- The junction numbers go with the step too (JxRegistry junctionNumbersCapture, 2026-11-03): a number
+    -- the action hands out is taken back by its undo. Never lets a failure there stop the capture.
+    local junctions = nil
+    if ADFlyoverEditor ~= nil and ADFlyoverEditor.junctionNumbersCapture ~= nil then
+        local ok, j = pcall(ADFlyoverEditor.junctionNumbersCapture, ADFlyoverEditor)
+        if ok then junctions = j end
+    end
     return {
         label = label or "edit",
         wayPoints = recordObjects(ADGraphManager:getWayPoints()),
         mapMarkers = recordObjects(ADGraphManager:getMapMarkers()),
         groups = copyGroups(ADGraphManager:getGroups()),
-        vehicles = recordDestinations()
+        vehicles = recordDestinations(),
+        junctions = junctions
     }
 end
 
@@ -342,6 +350,9 @@ local function restoreState(entry)
     local presentBefore = markerSet(ADGraphManager:getMapMarkers())
     local currentBefore = safely(recordDestinations)
     ADGraphManager:setWayPoints(restoreObjects(entry.wayPoints))
+    if entry.junctions ~= nil and ADFlyoverEditor ~= nil and ADFlyoverEditor.junctionNumbersRestore ~= nil then
+        safely(ADFlyoverEditor.junctionNumbersRestore, ADFlyoverEditor, entry.junctions, "undo/redo of '" .. tostring(entry.label) .. "'")
+    end
     local markers = restoreObjects(entry.mapMarkers)
     ADGraphManager:setMapMarkers(markers)
 
@@ -508,9 +519,20 @@ local function afterPlayback(actions)
     ADGraphManager:markChanges()
 end
 
+-- The junction numbers go with an action too, as with the copies (captureState): kept when the action
+-- starts, and swapped at each undo and redo, so a number the action handed out is taken back by its undo
+-- and comes back with its redo. Single player only: in multiplayer the numbers are each PC's own.
+local function junctionNumbersNow()
+    if ADFlyoverEditor == nil or ADFlyoverEditor.junctionNumbersCapture == nil then return nil end
+    local ok, j = pcall(ADFlyoverEditor.junctionNumbersCapture, ADFlyoverEditor)
+    if ok then return j end
+    return nil
+end
+
 local function play(self, entry, backwards)
     local g = graphNow()
     local parks = safely(rememberParkSpots)
+    local numbersHere = junctionNumbersNow()
     local list = entry.actions
     local from, to, step = 1, #list, 1
     if backwards then from, to, step = #list, 1, -1 end
@@ -520,6 +542,11 @@ local function play(self, entry, backwards)
     end
     afterPlayback(list)
     safely(putParkSpotsBack, parks)
+    if entry.junctions ~= nil and ADFlyoverEditor ~= nil and ADFlyoverEditor.junctionNumbersRestore ~= nil then
+        safely(ADFlyoverEditor.junctionNumbersRestore, ADFlyoverEditor, entry.junctions,
+            (backwards and "undo of '" or "redo of '") .. tostring(entry.label) .. "'")
+    end
+    entry.junctions = numbersHere
     retake(self)
     return true
 end
@@ -542,7 +569,7 @@ function ADEditorHistory:snapshot(label)
     end
     if useActions() then
         self:flush()
-        local entry = { label = label or "edit", actions = {} }
+        local entry = { label = label or "edit", actions = {}, junctions = junctionNumbersNow() }
         self:push(entry)
         self.open = entry
         return true
@@ -565,7 +592,7 @@ function ADEditorHistory:capture(label)
     if useActions() then
         -- a boundary now; the changes from here until the next one belong to this capture once committed
         self:flush()
-        return { label = label or "edit", actions = {}, captured = true }
+        return { label = label or "edit", actions = {}, captured = true, junctions = junctionNumbersNow() }
     end
     local ok, entry = pcall(captureState, label)
     if not ok then
