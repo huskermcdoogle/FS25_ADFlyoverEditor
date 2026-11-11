@@ -408,6 +408,20 @@ function P:consoleSelfLinks(arg)
     return string.format("%d point(s) are wired to themselves. Positions are in the log. Nothing changed - run 'FlyoverSelfLinks apply' to unwire them.", found)
 end
 
+--- Issue #33 A/B test: switch the network list back to the old every-frame rebuild (the arrows
+--- flickered with it) and back again. Proxy.lua X.RANGE_STEP says why.
+function P:consoleArrowTest()
+    if ADFlyoverProxy == nil then
+        return "Proxy.lua did not source."
+    end
+    ADFlyoverProxy.rangeEveryFrame = not ADFlyoverProxy.rangeEveryFrame
+    Logging.info("[FlyoverEditor]: arrow test - network list now %s",
+        ADFlyoverProxy.rangeEveryFrame and "rebuilt EVERY frame (old 1.0.3.4 way)" or "rebuilt only when needed (the fix)")
+    return ADFlyoverProxy.rangeEveryFrame
+        and "OLD way on: the network list is rebuilt every frame, as in 1.0.3.4. Type FlyoverArrowTest again for the fix."
+        or "Fix on: the network list is rebuilt only when needed."
+end
+
 function P:consoleRoadSplines()
     if ADFlyoverEditor == nil or ADFlyoverEditor.dumpRoadSplines == nil then
         return "the flyover editor is not loaded"
@@ -971,6 +985,7 @@ addConsoleCommand("FlyoverSweptShow", "Swept path: toggle the world overlay", "c
 addConsoleCommand("FlyoverSweptClear", "Swept path: discard the current run", "consoleSweptClear", P)
 
 addConsoleCommand("FlyoverRoadSplines", "Save the map's traffic splines (its own road centre-lines) to the savegame folder for the junction harness", "consoleRoadSplines", P)
+addConsoleCommand("FlyoverArrowTest", "Issue 33: switch the old every-frame network rebuild (flickering arrows) on or off", "consoleArrowTest", P)
 addConsoleCommand("FlyoverSelfLinks", "Report points wired to themselves; pass apply to unwire them", "consoleSelfLinks", P)
 addConsoleCommand("FlyoverEditor", "Toggle the flyover editor (also Left Alt + F, or the button on AutoDrive's HUD)", "consoleEditor", P)
 addConsoleCommand("FlyoverResetInput", "Recover stranded movement keys", "consoleResetInput", P)

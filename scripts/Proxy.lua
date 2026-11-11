@@ -48,6 +48,30 @@ X.showMarker = true
 -- work is attempted, and the one thing run() clears back to false on a fresh enable().
 X.failed = false
 
+-- The in-range list (issue #33, flickering arrows). AutoDrive's DrawingManager keeps a pool of arrow,
+-- line and sphere objects and gives task N to object N every frame (drawObjects_alternative2). The
+-- tasks come out in the order of the borrowed vehicle's wayPointsInRange. Rebuilding that list round
+-- the moving cursor EVERY frame (what run() did up to 1.0.3.4) adds and drops points at the edge of
+-- the draw circle on almost every frame, which shifts every later task one slot, so most arrow objects
+-- jump to a different arrow, often far away, each frame. Offline on the exported Welker network
+-- (2 m of cursor per frame) that was 143 of 190 arrow objects per frame. The picture is right within the
+-- frame, but temporal anti-aliasing / DLSS / FSR / motion blur read every jump as fast motion and
+-- smear it: the flicker. AutoDrive's own in-vehicle draw keeps the list until the vehicle has moved
+-- drawDistance / 2, so there the objects stay put.
+-- So the list is now rebuilt only when it has to be: the cursor moved RANGE_STEP of the draw distance
+-- from where it was built, the network changed (markChanges, or a different point count), or
+-- something else cleared or rebuilt it (AutoDrive's own editing calls rebuild it round the VEHICLE).
+X.RANGE_STEP = 0.25            -- share of AutoDrive.drawDistance the cursor may move before a rebuild
+X.rangeEveryFrame = false      -- FlyoverArrowTest: true = the old every-frame rebuild, for an A/B test
+X.rangeX, X.rangeZ = nil, nil  -- where the list was last built
+X.rangeList = nil              -- the vehicle.ad.distances.wayPoints table we built (identity check)
+X.rangeHost = nil
+X.rangeSerial = -1
+X.rangeCount = -1
+X.graphSerial = 0              -- bumped by every ADGraphManager:markChanges (hook below)
+X.graphHooked = false
+X.rangeStats = { since = nil, moved = 0, graph = 0, other = 0, cursorFrames = 0, lastX = nil, lastZ = nil, reports = 0 }
+
 local function log(fmt, ...)
     Logging.info("[%s] " .. fmt, X.MOD_NAME, ...)
 end
@@ -149,6 +173,97 @@ function X.willDraw()
     return false
 end
 
+--- Count network edits. AutoDrive calls markChanges from every graph edit (GraphManager.lua) and the
+--- editor's tools call it after theirs; nothing on foot ever resets the flag, so a serial is the only
+--- way to see a SECOND change. Hooked once, lazily, so load order does not matter.
+local function hookGraphChanges()
+    if X.graphHooked or ADGraphManager == nil or type(ADGraphManager.markChanges) ~= "function" then
+        return
+    end
+    local original = ADGraphManager.markChanges
+    ADGraphManager.markChanges = function(manager, ...)
+        X.graphSerial = X.graphSerial + 1
+        return original(manager, ...)
+    end
+    X.graphHooked = true
+end
+
+--- Once every 5 s while the editor is open and the list was rebuilt at all: how often, and why.
+--- "cursor moved on N frames" is how many rebuilds the old every-frame code would have done.
+local function noteRebuild(reason, cx, cz)
+    local s = X.rangeStats
+    local now = g_time or 0
+    if s.since == nil then
+        s.since = now
+    end
+    if reason ~= nil then
+        s[reason] = s[reason] + 1
+    end
+    if s.lastX ~= nil and (s.lastX ~= cx or s.lastZ ~= cz) then
+        s.cursorFrames = s.cursorFrames + 1
+    end
+    s.lastX, s.lastZ = cx, cz
+    if now - s.since >= 5000 then
+        local total = s.moved + s.graph + s.other
+        -- The first 3 windows after the editor opens (run() resets the count when it closes), and
+        -- every window while the old way is on, so a release log does not fill up with these.
+        if (total > 0 or s.cursorFrames > 0) and (s.reports < 3 or X.rangeEveryFrame) then
+            s.reports = s.reports + 1
+            Logging.info("[FlyoverEditor]: network list rebuilt %d times in %.0f s (cursor moved on %d frames; moved %d, edits %d, other %d; %s)",
+                total, (now - s.since) / 1000, s.cursorFrames, s.moved, s.graph, s.other,
+                X.rangeEveryFrame and "OLD every-frame rebuild" or "new rebuild")
+        end
+        s.since, s.moved, s.graph, s.other, s.cursorFrames = now, 0, 0, 0, 0
+    end
+end
+
+--- Rebuild the borrowed vehicle's in-range list round the cursor only when it is needed. See
+--- X.RANGE_STEP for why not every frame.
+local function refreshRange(vehicle, cx, cz)
+    local ad = vehicle.ad
+    local reason = nil
+    local count = ADGraphManager ~= nil and ADGraphManager.getWayPointsCount ~= nil
+        and ADGraphManager:getWayPointsCount() or -1
+    if X.rangeEveryFrame then
+        reason = "moved"
+    elseif ad == nil or ad.distances == nil or ad.wayPointsInRange == nil or ad.distances.wayPoints == nil
+        or ad.distances.wayPoints ~= X.rangeList or X.rangeHost ~= vehicle or X.rangeX == nil then
+        reason = "other"
+    elseif X.rangeSerial ~= X.graphSerial or X.rangeCount ~= count then
+        reason = "graph"
+    else
+        local step = (AutoDrive ~= nil and AutoDrive.drawDistance or 100) * X.RANGE_STEP
+        local dx, dz = cx - X.rangeX, cz - X.rangeZ
+        if dx * dx + dz * dz > step * step then
+            reason = "moved"
+        end
+    end
+    if reason ~= nil then
+        if type(vehicle.updateWayPointsDistance) == "function" then
+            vehicle:updateWayPointsDistance(cx, cz)
+        elseif ad ~= nil then
+            -- No such function on this build: at least drop the cache so it is rebuilt, even if it
+            -- is rebuilt around the vehicle.
+            ad.wayPointsInRange = nil
+        end
+        X.rangeX, X.rangeZ, X.rangeHost = cx, cz, vehicle
+        X.rangeSerial, X.rangeCount = X.graphSerial, count
+        X.rangeList = ad ~= nil and ad.distances ~= nil and ad.distances.wayPoints or nil
+    end
+    noteRebuild(reason, cx, cz)
+end
+
+--- After AutoDrive's draw: if it re-centred the list itself (onDrawEditorMode does so once the
+--- stand-in has moved drawDistance / 2), it did so round the cursor, so take that list as ours rather
+--- than rebuilding it again next frame.
+local function adoptRange(vehicle, cx, cz)
+    local ad = vehicle.ad
+    local list = ad ~= nil and ad.distances ~= nil and ad.distances.wayPoints or nil
+    if list ~= nil and list ~= X.rangeList then
+        X.rangeList, X.rangeX, X.rangeZ = list, cx, cz
+    end
+end
+
 function X.run()
     if X.failed then
         -- Already logged once, in detail, when it happened. Retrying every frame only turns that
@@ -162,6 +277,7 @@ function X.run()
         -- Hand the network back on the way out. Leaving proxyOwnsNetwork true after the editor
         -- closes is stale state that reads as a fault in the next diagnosis.
         ADFlyoverWrappers.proxyOwnsNetwork = false
+        X.rangeStats.reports, X.rangeStats.since = 0, nil
         return
     end
     X.cursorX, X.cursorZ = cx, cz
@@ -181,7 +297,7 @@ function X.run()
         local standIn = buildStandIn(vehicle)
         local AD = ADFlyoverArming.autoDrive
 
-        -- Re-point the borrowed vehicle's in-range list at the CURSOR, every frame.
+        -- Re-point the borrowed vehicle's in-range list at the CURSOR.
         --
         -- AutoDrive:getWayPointsInRange caches its result on vehicle.ad.wayPointsInRange and only
         -- rebuilds when that field is nil. The one thing that clears it is updateWayPointsDistance,
@@ -195,15 +311,9 @@ function X.run()
         -- Passing the cursor position does double duty - it clears the stale cache AND builds the
         -- new one around what is being looked at rather than around a vehicle that may be a
         -- kilometre away, which is the same re-centring the stand-in does for the draw itself.
-        if type(vehicle.updateWayPointsDistance) == "function" then
-            vehicle:updateWayPointsDistance(X.cursorX, X.cursorZ)
-        else
-            -- No such function on this build: at least drop the cache so it is rebuilt, even if it
-            -- is rebuilt around the vehicle.
-            if vehicle.ad ~= nil then
-                vehicle.ad.wayPointsInRange = nil
-            end
-        end
+        -- Not every frame any more: that made the arrows flicker (issue #33, see X.RANGE_STEP).
+        hookGraphChanges()
+        refreshRange(vehicle, X.cursorX, X.cursorZ)
 
         -- While a modal (the browsable manual or the settings dialog) is up, draw NEITHER. We keep
         -- proxyOwnsNetwork true above so AutoDrive's own vehicle-centred draw stays suppressed - the
@@ -215,6 +325,7 @@ function X.run()
             and ADFlyoverEditor:isModalOpen()
         if not modalUp then
             AD.onDrawEditorMode(standIn)
+            adoptRange(vehicle, X.cursorX, X.cursorZ)
             -- AutoDrive draws these as a PAIR - onDrawUIInfo calls onDrawEditorMode and then
             -- onDrawPreviews, under the same condition. Suppressing onDrawUIInfo takes both away, so
             -- calling only the first left the spline tool placing curves that were never drawn, and a
