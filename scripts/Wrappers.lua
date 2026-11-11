@@ -153,6 +153,22 @@ function W.install(AD)
         return originalIsEditorShow(...)
     end
 
+    -- 3b. AutoDrive's points (the spheres). onDrawEditorMode draws them only in its EXTENDED editor
+    -- mode, so with AutoDrive's editor off the flyover showed lines and arrows but no points. Say yes
+    -- ONLY while the proxy's own onDrawEditorMode call runs (Proxy.lua sets the flag round it), so
+    -- AutoDrive draws its points in its own colours, but its mouse editing (Hud.lua mouseEvent),
+    -- keys and graph code still see the user's real setting.
+    W.forceExtendedDraw = false
+    local originalIsExtended = AD.isInExtendedEditorMode
+    if type(originalIsExtended) == "function" then
+        AD.isInExtendedEditorMode = function(...)
+            if W.forceExtendedDraw then
+                return true
+            end
+            return originalIsExtended(...)
+        end
+    end
+
     -- The editor's wheel probe (tools/Camera.lua, armed on every open): one line per stage for the
     -- first few wheel events. Never throws into the input chain.
     W.probe = function(stage, fmt, ...)

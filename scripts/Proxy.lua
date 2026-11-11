@@ -278,6 +278,7 @@ function X.run()
         -- closes is stale state that reads as a fault in the next diagnosis.
         ADFlyoverWrappers.proxyOwnsNetwork = false
         X.rangeStats.reports, X.rangeStats.since = 0, nil
+        X.pointsLogged = false
         return
     end
     X.cursorX, X.cursorZ = cx, cz
@@ -324,7 +325,16 @@ function X.run()
         local modalUp = ADFlyoverEditor ~= nil and type(ADFlyoverEditor.isModalOpen) == "function"
             and ADFlyoverEditor:isModalOpen()
         if not modalUp then
+            -- AutoDrive's own points too, not only its lines and arrows: its extended editor view for
+            -- this one call (Wrappers.lua 3b). Cleared again after the pcall, error or not.
+            ADFlyoverWrappers.forceExtendedDraw = true
+            if not X.pointsLogged then
+                X.pointsLogged = true
+                Logging.info("[FlyoverEditor]: AutoDrive draws its points in the editor (its extended view, for the editor's draw only; AutoDrive's own setting: %s)",
+                    tostring(AutoDrive ~= nil and type(AutoDrive.getSetting) == "function" and AutoDrive.getSetting("EditorMode") or "?"))
+            end
             AD.onDrawEditorMode(standIn)
+            ADFlyoverWrappers.forceExtendedDraw = false
             adoptRange(vehicle, X.cursorX, X.cursorZ)
             -- AutoDrive draws these as a PAIR - onDrawUIInfo calls onDrawEditorMode and then
             -- onDrawPreviews, under the same condition. Suppressing onDrawUIInfo takes both away, so
@@ -347,6 +357,7 @@ function X.run()
             end
         end
     end)
+    ADFlyoverWrappers.forceExtendedDraw = false
     X.draws = X.draws + 1
     -- The editor's own fallback renderer keys off this: it draws only when we did not.
     X.drewThisFrame = ok

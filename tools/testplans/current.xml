@@ -10,8 +10,9 @@
      points-in-range list round the cursor every frame, so AutoDrive's pooled arrow objects jumped to other
      arrows every frame; anti-aliasing that blends frames (TAA, DLSS, FSR) or motion blur shows that as
      flicker. Now the list is rebuilt only every 25% of the draw distance, after an edit, or when AutoDrive
-     reset it. FlyoverArrowTest switches the old way back on for an A/B look. Welker = Welker Farms,
-     savegame3. -->
+     reset it. FlyoverArrowTest switches the old way back on for an A/B look.
+     Also: AutoDrive's points (balls) now show in the editor even with AutoDrive's own editor off.
+     Welker = Welker Farms, savegame3. -->
 <testPlan title="Issue 33 - flickering arrows" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
           hint="Load Welker Farms (savegame3). This ticks by itself."/>
@@ -32,6 +33,17 @@
     <test id="oldOff" title="Welker: the fix back on"
           passLog="arrow test %- network list now rebuilt only when needed"
           hint="Console: FlyoverArrowTest again. Ticks by itself."/>
+
+    <!-- AutoDrive's points in the editor with AutoDrive's own editor off (Wrappers.lua 3b). -->
+    <test id="pointsLog" title="Welker: points drawn with AutoDrive's editor off"
+          passLog="AutoDrive draws its points in the editor"
+          hint="Close our editor. Switch AutoDrive's editor mode OFF (its HUD editor button). Open our editor again. Ticks by itself."/>
+    <test id="pointsSeen" title="Welker: you can see the points"
+          hint="AutoDrive's points (balls) show on every road near the cursor, in AutoDrive's colours. Arrows sit mid-way between points. PASS if so."/>
+    <test id="pointsHover" title="Welker: points steady when hovering"
+          hint="Move the mouse from point to point. The balls do not blink or jump. PASS if so. If they blink a little when a new point lights up, FAIL and say how much."/>
+    <test id="adEditorOff" title="Welker: AutoDrive's editor still off after"
+          hint="Close our editor. AutoDrive's editor is still off: no balls on the roads, and clicking does not make AutoDrive points. PASS if so."/>
 
     <test id="newPoints" title="Welker: new points show at once"
           hint="Draw a short new one-way road (a few points). Its points and arrows show straight away. Q to undo: they go straight away. PASS if so."/>
