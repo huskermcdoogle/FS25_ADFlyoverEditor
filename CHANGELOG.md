@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **French and Russian.** First drafts of the whole editor and its help, made with Claude's help and
+  waiting for native speakers to fix them (translations/README.md). The game's language picks them;
+  Canadian French uses the French. Help text now wraps by letters, not bytes, so Russian lines are not
+  cut at half width, and a cut label never splits a letter in half.
+
 ## 1.0.3.4 — Inside sheds, floors, span picks on loops
 
 ### Camera and screen
