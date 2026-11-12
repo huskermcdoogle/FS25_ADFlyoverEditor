@@ -12,41 +12,16 @@
      flicker. Now the list is rebuilt only every 25% of the draw distance, after an edit, or when AutoDrive
      reset it. FlyoverArrowTest switches the old way back on for an A/B look.
      Also: AutoDrive's points (balls) now show in the editor even with AutoDrive's own editor off.
-     Welker = Welker Farms, savegame3. -->
+     Welker = Welker Farms, savegame3. Five steps (house rule); the rebuild log line and the A/B toggle lines are read afterwards. -->
 <testPlan title="Issue 33 - flickering arrows" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
           hint="Load Welker Farms (savegame3). This ticks by itself."/>
-
-    <test id="fixRuns" title="Welker: the new rebuild is running"
-          passLog="cursor moved on %d+ frames.*; new rebuild%)"
-          hint="Open the editor over a one-way road with arrows. Move the mouse around over the points for 10 s. Ticks by itself."/>
-    <test id="steadyMouse" title="Welker: arrows steady while the mouse moves"
-          hint="Keep moving the mouse slowly and quickly round the points, close up and from high. The arrows stay still and sharp. PASS if no arrow flickers."/>
-    <test id="steadyCamera" title="Welker: arrows steady while the camera moves"
-          hint="Fly the camera (WASD) along the road, low and high. The arrows do not flicker. Every 25 m or so one quick twitch is fine. PASS if so."/>
-
-    <test id="oldOn" title="Welker: the old way back on"
-          passLog="arrow test %- network list now rebuilt EVERY frame"
-          hint="Open the console (~). Type FlyoverArrowTest. Ticks by itself. Close the console."/>
-    <test id="oldFlickers" title="Welker: the old way flickers"
-          hint="Move the mouse round the points again. PASS if the arrows flicker like before. FAIL if they stay still (then the cause is something else). If they stay still, try DLSS or TAA on in Options, Display."/>
-    <test id="oldOff" title="Welker: the fix back on"
-          passLog="arrow test %- network list now rebuilt only when needed"
-          hint="Console: FlyoverArrowTest again. Ticks by itself."/>
-
-    <!-- AutoDrive's points in the editor with AutoDrive's own editor off (Wrappers.lua 3b). -->
-    <test id="pointsLog" title="Welker: points drawn with AutoDrive's editor off"
-          passLog="AutoDrive draws its points in the editor"
-          hint="Close our editor. Switch AutoDrive's editor mode OFF (its HUD editor button). Open our editor again. Ticks by itself."/>
-    <test id="pointsSeen" title="Welker: you can see the points"
-          hint="AutoDrive's points (balls) show on every road near the cursor, in AutoDrive's colours. Arrows sit mid-way between points. PASS if so."/>
-    <test id="pointsHover" title="Welker: points steady when hovering"
-          hint="Move the mouse from point to point. The balls do not blink or jump. PASS if so. If they blink a little when a new point lights up, FAIL and say how much."/>
-    <test id="adEditorOff" title="Welker: AutoDrive's editor still off after"
-          hint="Close our editor. AutoDrive's editor is still off: no balls on the roads, and clicking does not make AutoDrive points. PASS if so."/>
-
+    <test id="pointsSeen" title="Welker: points show with AutoDrive's editor off"
+          hint="Switch AutoDrive's editor off (its HUD button). Open our editor over a one-way road. Balls show on the points. PASS if so."/>
+    <test id="steady" title="Welker: arrows and balls steady"
+          hint="Move the mouse round the points, slow and fast, and fly a little. PASS if no arrow or ball flickers."/>
+    <test id="oldWay" title="Welker: the old way flickers"
+          hint="Console (~): FlyoverArrowTest. Move the mouse round again. PASS if the arrows flicker now. Then FlyoverArrowTest again."/>
     <test id="newPoints" title="Welker: new points show at once"
-          hint="Draw a short new one-way road (a few points). Its points and arrows show straight away. Q to undo: they go straight away. PASS if so."/>
-    <test id="farFly" title="Welker: the network follows a long flight"
-          hint="Fly fast about 1 km away and back. The network is drawn round where you look the whole way, with no gap near the cursor. PASS if so."/>
+          hint="Draw a short new one-way road. Its points and arrows show at once. Q: they go at once. PASS if so."/>
 </testPlan>
