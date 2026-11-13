@@ -15,6 +15,54 @@ local jxBuildEnd = ADFlyoverEditor.shared.jxBuildEnd
 local jxState = ADFlyoverEditor.shared.jxState
 local jxpUnit = ADFlyoverEditor.shared.jxpUnit
 local tryCall = ADFlyoverEditor.shared.tryCall
+
+--- THE PATTERN'S COUNT LEAVES OUT A ROAD PASSING BY (Welker j6, 2026-11-13: "it's dropping a turn by turn
+--- not a mod turn"). A two-way field loop running alongside the main road 12.8 m north of the T's centre
+--- crossed the 15 m circle twice and read as two more roads: 18 movements, so the T was refused and the
+--- junction built turn by turn - though place, which looks only at lanes within max(12 m, 3 lane gaps) of
+--- the piece's centre (junctionPlaceRouteCheck), had fitted the T to all 3 roads with no lane end loose.
+--- The count now looks at the same roads: each lane end is followed in along its lane (the straightest way
+--- on at a fork, up to 60 points), and a lane that runs on past without ever coming inside that circle is
+--- left out, with its movements. A lane that ends on the way is counted.
+local function junctionLaneReaches(ap, cx, cz, Rc)
+    local w, prev = ap.wp, nil
+    for _ = 1, 60 do
+        -- A lane that ends belongs here (a side road the clear cut back past the circle: registry j67).
+        if w == nil then return true end
+        if (w.x - cx) ^ 2 + (w.z - cz) ^ 2 <= Rc * Rc then return true end
+        local nexts = (ap.dir == "in") and (w.out or {}) or (w.incoming or {})
+        local best, bestC = nil, nil
+        for _, id in ipairs(nexts) do
+            local n = ADGraphManager:getWayPointById(id)
+            if n ~= nil and n ~= prev then
+                -- The first step goes towards the centre (a two-way line also leads away from it).
+                local c = -math.sqrt((n.x - cx) ^ 2 + (n.z - cz) ^ 2)
+                if prev ~= nil then
+                    local ux, uz = jxpUnit(w.x - prev.x, w.z - prev.z)
+                    local vx, vz = jxpUnit(n.x - w.x, n.z - w.z)
+                    c = ux * vx + uz * vz
+                end
+                if bestC == nil or c > bestC then best, bestC = n, c end
+            end
+        end
+        prev, w = w, best
+    end
+    return false
+end
+local function junctionTurnCount(movements, res)
+    if res == nil or res.ox == nil then return #(movements or {}) end
+    local Rc = math.max(12, 3 * (res.L or 4))
+    local reaches = {}
+    local function ok(ap)
+        if reaches[ap] == nil then reaches[ap] = junctionLaneReaches(ap, res.ox, res.oz, Rc) end
+        return reaches[ap]
+    end
+    local n = 0
+    for _, m in ipairs(movements or {}) do
+        if ok(m.from) and ok(m.to) then n = n + 1 end
+    end
+    return n
+end
 -- MODSPLIT: end of the helpers
 
 -- THE ROUTE CHECK FOR A PLACED PIECE (doc 08 step 4). The build's check (junctionRouteCheck) wants the
@@ -125,7 +173,7 @@ end
 --- 1e's 15 m circle took in 1w's T 20 m off and was refused, laid turn by turn, and those wide turns were
 --- then cut away by 1w's next clear. Only for twins: shrunk for any neighbour, survey j86 counted 6 of its
 --- 14 movements and was given a T.
-function ADFlyoverEditor:junctionMovementsAt15(jp, ox, oz)
+function ADFlyoverEditor:junctionMovementsAt15(jp, ox, oz, res)
     if self._jxCountAt15 or ox == nil then return #(jp.movements or {}) end
     local R = 15
     tryCall("junction build: the twin part for the count", function()
@@ -145,7 +193,7 @@ function ADFlyoverEditor:junctionMovementsAt15(jp, ox, oz)
     local a = self.junctionArmed
     if R == 15 and math.abs(self:junctionRadiusValue() - 15) < 0.5 and a ~= nil and math.abs(a.cx - ox) < 0.01
         and math.abs(a.cz - oz) < 0.01 then
-        return #(jp.movements or {})
+        return junctionTurnCount(jp.movements, res)
     end
     local keep = { self.junctionRadius, self.junctionPreview, self.junctionPreviewKey, self.junctionSite,
         self.junctionRefused, self.junctionSwept, self.junctionCheckSurface, self.junctionCheckObstacles,
@@ -161,7 +209,7 @@ function ADFlyoverEditor:junctionMovementsAt15(jp, ox, oz)
     tryCall("junction build: the pattern's count at 15 m", function()
         self:updateJunctionPreview()
         local p15 = self.junctionPreview
-        if p15 ~= nil and not p15.clearMode and not p15.placeMode then n = #(p15.movements or {}) end
+        if p15 ~= nil and not p15.clearMode and not p15.placeMode then n = junctionTurnCount(p15.movements, res) end
     end)
     self.junctionRadius, self.junctionPreview, self.junctionPreviewKey, self.junctionSite = keep[1], keep[2], keep[3], keep[4]
     self.junctionRefused, self.junctionSwept, self.junctionCheckSurface, self.junctionCheckObstacles = keep[5], keep[6], keep[7], keep[8]
@@ -254,9 +302,9 @@ function ADFlyoverEditor:junctionPatternFit(jp)
     -- too, and either will do. From the click alone 1e read 4 from one spot and 6 from another two metres
     -- off; from the centre alone j34 took in a lane of something else passing (12).
     local click = self.junctionArmed or { cx = jp.cx, cz = jp.cz }
-    local need = self:junctionMovementsAt15(jp, click.cx, click.cz)
+    local need = self:junctionMovementsAt15(jp, click.cx, click.cz, res)
     if need ~= (res.lays or ((res.kind == "X") and 12 or 6)) then
-        local atCentre = self:junctionMovementsAt15(jp, res.ox, res.oz)
+        local atCentre = self:junctionMovementsAt15(jp, res.ox, res.oz, res)
         -- Both counts in the log when neither will do: in game (build 548) 1w read 7 from a click 5 m up its
         -- side road where offline both read 6, and the log could not say which count it was.
         if atCentre ~= (res.lays or ((res.kind == "X") and 12 or 6)) then

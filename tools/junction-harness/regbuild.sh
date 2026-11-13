@@ -30,6 +30,7 @@ awk -F'|' '
     if (s ~ /pattern=(exact|smooth)/) pt++
     match(s, /missing=([0-9]+)/, MS); if (MS[1] + 0 > 0) { ms += MS[1]; mj++ }
     match(s, /opposed=([0-9]+)/, OP); if (OP[1] + 0 > 0) { op += OP[1]; oj++ }
+    match(s, /uturn=([0-9]+)/, UT); if (UT[1] + 0 > 0) { su += UT[1]; sj++ }
     if ($3 !~ /err=0/) e++ }
   END {
     printf "%d built, %d refused, %d Lua errors | %d turns laid, %d refused\n", n, r + 0, e + 0, nw, rf
@@ -37,4 +38,5 @@ awk -F'|' '
     printf "speed: sharp bends on our turns: %d at 30-50 deg (12 km/h), %d at 50+ (3 km/h) | links under 0.3 m: %d\n", k3 + 0, k5 + 0, sl + 0
     printf "pattern placed at %d junctions (the rest laid turn by turn) | turns laid but not drivable: %d at %d\n", pt + 0, ms + 0, mj + 0
     printf "lines on top of a line the other way: %d at %d junctions (must be 0)\n", op + 0, oj + 0
+    printf "same-road U-turns over new links (uturn_check.lua): %d at %d junctions\n", su + 0, sj + 0
   }' "$OUT"
