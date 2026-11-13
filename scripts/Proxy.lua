@@ -61,7 +61,19 @@ X.failed = false
 -- So the list is now rebuilt only when it has to be: the cursor moved RANGE_STEP of the draw distance
 -- from where it was built, the network changed (markChanges, or a different point count), or
 -- something else cleared or rebuilt it (AutoDrive's own editing calls rebuild it round the VEHICLE).
-X.RANGE_STEP = 0.25            -- share of AutoDrive.drawDistance the cursor may move before a rebuild
+-- 2026-11-13: zoomed out, a small mouse move slides the cursor tens of metres, and the whole round
+-- patch of drawn network is on screen, so lines at its edge still popped on and off while the cursor
+-- moved (the user: "only when the cursor is moving"). So the list is now built round the CAMERA's
+-- look-at point (camera.cameraX / cameraZ, the point AutoDrive itself draws round in the game's
+-- construction screen), not round the cursor: moving the mouse alone changes nothing drawn. To keep
+-- the network under a far cursor drawn, the radius grows with the camera's distance (RANGE_VIEW),
+-- never below AutoDrive's own draw distance and never above RANGE_MAX.
+X.RANGE_STEP = 0.25            -- share of the draw radius the centre may move before a rebuild
+X.RANGE_VIEW = 1.2             -- draw radius = camera distance x this ...
+X.RANGE_ROUND = 50             -- ... rounded up to this many metres, so zooming rebuilds in steps
+X.RANGE_MAX = 300              -- metres; the most the radius grows to when zoomed right out. Welker:
+                               -- up to ~1,900 points at 300 m, ~1,050 at AutoDrive's own 150 m, ~5,200 at 600 m
+X.rangeRadius = nil            -- the radius the list was last built with
 X.rangeEveryFrame = false      -- FlyoverArrowTest: true = the old every-frame rebuild, for an A/B test
 X.rangeX, X.rangeZ = nil, nil  -- where the list was last built
 X.rangeList = nil              -- the vehicle.ad.distances.wayPoints table we built (identity check)
@@ -209,17 +221,39 @@ local function noteRebuild(reason, cx, cz)
         -- every window while the old way is on, so a release log does not fill up with these.
         if (total > 0 or s.cursorFrames > 0) and (s.reports < 3 or X.rangeEveryFrame) then
             s.reports = s.reports + 1
-            Logging.info("[FlyoverEditor]: network list rebuilt %d times in %.0f s (cursor moved on %d frames; moved %d, edits %d, other %d; %s)",
+            Logging.info("[FlyoverEditor]: network list rebuilt %d times in %.0f s (cursor moved on %d frames; moved %d, edits %d, other %d; radius %s m; %s)",
                 total, (now - s.since) / 1000, s.cursorFrames, s.moved, s.graph, s.other,
-                X.rangeEveryFrame and "OLD every-frame rebuild" or "new rebuild")
+                tostring(X.rangeRadius), X.rangeEveryFrame and "OLD every-frame rebuild" or "new rebuild, round the camera")
         end
         s.since, s.moved, s.graph, s.other, s.cursorFrames = now, 0, 0, 0, 0
     end
 end
 
---- Rebuild the borrowed vehicle's in-range list round the cursor only when it is needed. See
---- X.RANGE_STEP for why not every frame.
-local function refreshRange(vehicle, cx, cz)
+--- Where to build the list and how wide: the editor camera's look-at point and a radius that grows
+--- with the camera's distance (see X.RANGE_VIEW). Falls back to the cursor and AutoDrive's own draw
+--- distance when there is no editor camera, and in the FlyoverArrowTest old way.
+local function viewCentre(baseRadius)
+    local editor = ADFlyoverEditor
+    local cam = editor ~= nil and editor.active and editor.camera or nil
+    if X.rangeEveryFrame or cam == nil or cam.cameraX == nil or cam.cameraZ == nil then
+        return X.cursorX, X.cursorZ, baseRadius
+    end
+    local radius = baseRadius
+    if cam.camera ~= nil and cam.cameraBaseNode ~= nil then
+        local ok, ax, ay, az = pcall(getWorldTranslation, cam.camera)
+        local ok2, bx, by, bz = pcall(getWorldTranslation, cam.cameraBaseNode)
+        if ok and ok2 and type(ax) == "number" and type(bx) == "number" then
+            local dist = math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2 + (az - bz) ^ 2)
+            radius = math.ceil(dist * X.RANGE_VIEW / X.RANGE_ROUND) * X.RANGE_ROUND
+            radius = math.max(baseRadius, math.min(X.RANGE_MAX, radius))
+        end
+    end
+    return cam.cameraX, cam.cameraZ, radius
+end
+
+--- Rebuild the borrowed vehicle's in-range list only when it is needed. See X.RANGE_STEP for why
+--- not every frame. AutoDrive.drawDistance is already set to `radius` by the caller.
+local function refreshRange(vehicle, cx, cz, radius)
     local ad = vehicle.ad
     local reason = nil
     local count = ADGraphManager ~= nil and ADGraphManager.getWayPointsCount ~= nil
@@ -231,8 +265,10 @@ local function refreshRange(vehicle, cx, cz)
         reason = "other"
     elseif X.rangeSerial ~= X.graphSerial or X.rangeCount ~= count then
         reason = "graph"
+    elseif X.rangeRadius ~= radius then
+        reason = "moved"
     else
-        local step = (AutoDrive ~= nil and AutoDrive.drawDistance or 100) * X.RANGE_STEP
+        local step = radius * X.RANGE_STEP
         local dx, dz = cx - X.rangeX, cz - X.rangeZ
         if dx * dx + dz * dz > step * step then
             reason = "moved"
@@ -246,21 +282,35 @@ local function refreshRange(vehicle, cx, cz)
             -- is rebuilt around the vehicle.
             ad.wayPointsInRange = nil
         end
-        X.rangeX, X.rangeZ, X.rangeHost = cx, cz, vehicle
+        X.rangeX, X.rangeZ, X.rangeHost, X.rangeRadius = cx, cz, vehicle, radius
         X.rangeSerial, X.rangeCount = X.graphSerial, count
         X.rangeList = ad ~= nil and ad.distances ~= nil and ad.distances.wayPoints or nil
     end
-    noteRebuild(reason, cx, cz)
+    noteRebuild(reason, X.cursorX, X.cursorZ)
 end
 
---- After AutoDrive's draw: if it re-centred the list itself (onDrawEditorMode does so once the
---- stand-in has moved drawDistance / 2), it did so round the cursor, so take that list as ours rather
---- than rebuilding it again next frame.
+--- After AutoDrive's draw: if it rebuilt the list itself (onDrawEditorMode does after a network edit
+--- while you sit in the vehicle), it did so round the cursor. Note that truthfully, so the next frame
+--- moves it back round the camera only if the cursor is far enough off.
 local function adoptRange(vehicle, cx, cz)
     local ad = vehicle.ad
     local list = ad ~= nil and ad.distances ~= nil and ad.distances.wayPoints or nil
     if list ~= nil and list ~= X.rangeList then
         X.rangeList, X.rangeX, X.rangeZ = list, cx, cz
+    end
+end
+
+--- AutoDrive re-centres the list on its own once the stand-in (the cursor) is drawDistance / 2 from
+--- ad.lastDrawPosition. The list is ours to place now, so keep that point on the cursor.
+local function holdAutoDriveCentre(vehicle, cx, cz)
+    local ad = vehicle.ad
+    if ad == nil then
+        return
+    end
+    if type(ad.lastDrawPosition) == "table" then
+        ad.lastDrawPosition.x, ad.lastDrawPosition.z = cx, cz
+    else
+        ad.lastDrawPosition = { x = cx, z = cz }
     end
 end
 
@@ -279,6 +329,16 @@ function X.run()
         ADFlyoverWrappers.proxyOwnsNetwork = false
         X.rangeStats.reports, X.rangeStats.since = 0, nil
         X.pointsLogged = false
+        -- Once, on the way out: drop the list built round the camera (it may reach X.RANGE_MAX), so
+        -- AutoDrive's own draw rebuilds it round the vehicle at its own distance.
+        if X.rangeHost ~= nil then
+            local ad = X.rangeHost.ad
+            if ad ~= nil and ad.distances ~= nil then
+                ad.distances.wayPoints = nil
+                ad.wayPointsInRange = nil
+            end
+            X.rangeHost, X.rangeList = nil, nil
+        end
         return
     end
     X.cursorX, X.cursorZ = cx, cz
@@ -293,6 +353,9 @@ function X.run()
     -- Only now may wrapper 2 suppress the vehicle-centred draw: something else is drawing it.
     ADFlyoverWrappers.proxyOwnsNetwork = true
 
+    -- AutoDrive reads AutoDrive.drawDistance for both the list and the draw. Widened for our calls
+    -- only (see X.RANGE_VIEW) and put back after the pcall, error or not.
+    local baseDistance = AutoDrive ~= nil and AutoDrive.drawDistance or nil
     local ok, err = pcall(function()
         X.setCursor(X.cursorX, X.cursorZ)
         local standIn = buildStandIn(vehicle)
@@ -313,8 +376,14 @@ function X.run()
         -- new one around what is being looked at rather than around a vehicle that may be a
         -- kilometre away, which is the same re-centring the stand-in does for the draw itself.
         -- Not every frame any more: that made the arrows flicker (issue #33, see X.RANGE_STEP).
+        -- Built round the camera's look-at point, not the cursor, since 2026-11-13 (X.RANGE_VIEW).
         hookGraphChanges()
-        refreshRange(vehicle, X.cursorX, X.cursorZ)
+        local rx, rz, radius = viewCentre(baseDistance or 100)
+        if baseDistance ~= nil then
+            AutoDrive.drawDistance = radius
+        end
+        refreshRange(vehicle, rx, rz, radius)
+        holdAutoDriveCentre(vehicle, X.cursorX, X.cursorZ)
 
         -- While a modal (the browsable manual or the settings dialog) is up, draw NEITHER. We keep
         -- proxyOwnsNetwork true above so AutoDrive's own vehicle-centred draw stays suppressed - the
@@ -358,6 +427,9 @@ function X.run()
         end
     end)
     ADFlyoverWrappers.forceExtendedDraw = false
+    if baseDistance ~= nil then
+        AutoDrive.drawDistance = baseDistance
+    end
     X.draws = X.draws + 1
     -- The editor's own fallback renderer keys off this: it draws only when we did not.
     X.drewThisFrame = ok

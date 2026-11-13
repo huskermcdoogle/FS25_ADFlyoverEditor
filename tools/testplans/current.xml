@@ -6,22 +6,20 @@
      Every log line is matched against every step, so each step ticks on a line only it can see, and no
      step has a failLog.
 
-     ISSUE 33, flickering arrows (claude/issue-33-flicker-4ea776). The editor rebuilt AutoDrive's
-     points-in-range list round the cursor every frame, so AutoDrive's pooled arrow objects jumped to other
-     arrows every frame; anti-aliasing that blends frames (TAA, DLSS, FSR) or motion blur shows that as
-     flicker. Now the list is rebuilt only every 25% of the draw distance, after an edit, or when AutoDrive
-     reset it. FlyoverArrowTest switches the old way back on for an A/B look.
-     Also: AutoDrive's points (balls) now show in the editor even with AutoDrive's own editor off.
-     Welker = Welker Farms, savegame3. Five steps (house rule); the rebuild log line and the A/B toggle lines are read afterwards. -->
-<testPlan title="Issue 33 - flickering arrows" build="@BUILD@">
+     ISSUE 33, round 2 (claude/issue-33-flicker-4ea776). Build 763.272f2b8 passed points-with-AD-off,
+     steady (zoomed in) and new points. 2026-11-13 the user saw the network flicker zoomed out, only while
+     the cursor moved (on the old code). Now the network is drawn round the camera's look-at point, not
+     the cursor, wider when zoomed out (up to 300 m). FlyoverArrowTest still switches the old way on.
+     Welker = Welker Farms, savegame3. -->
+<testPlan title="Issue 33 - zoomed-out flicker" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
           hint="Load Welker Farms (savegame3). This ticks by itself."/>
-    <test id="pointsSeen" title="Welker: points show with AutoDrive's editor off"
-          hint="Switch AutoDrive's editor off (its HUD button). Open our editor over a one-way road. Balls show on the points. PASS if so."/>
-    <test id="steady" title="Welker: arrows and balls steady"
-          hint="Move the mouse round the points, slow and fast, and fly a little. PASS if no arrow or ball flickers."/>
-    <test id="oldWay" title="Welker: the old way flickers"
-          hint="Console (~): FlyoverArrowTest. Move the mouse round again. PASS if the arrows flicker now. Then FlyoverArrowTest again."/>
-    <test id="newPoints" title="Welker: new points show at once"
-          hint="Draw a short new one-way road. Its points and arrows show at once. Q: they go at once. PASS if so."/>
+    <test id="zoomedOutSteady" title="Welker: zoomed out, the mouse moves"
+          hint="Open the editor and zoom right out. Move the mouse all round the screen. PASS if no line, arrow or ball flickers."/>
+    <test id="zoomedOutCover" title="Welker: zoomed out, network in view"
+          hint="Still zoomed out: the network shows across the middle of the screen, a few hundred metres wide. PASS if so."/>
+    <test id="zoomedOutSmooth" title="Welker: zoomed out, still smooth"
+          hint="Fly around zoomed out for a bit. PASS if the game runs as smoothly as before."/>
+    <test id="oldWayOut" title="Welker: the old way flickers zoomed out"
+          hint="Console (~): FlyoverArrowTest. Move the mouse around zoomed out. PASS if it flickers now. Then FlyoverArrowTest again."/>
 </testPlan>
