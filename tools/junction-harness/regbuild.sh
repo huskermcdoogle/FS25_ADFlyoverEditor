@@ -38,4 +38,5 @@ awk -F'|' '
     printf "speed: sharp bends on our turns: %d at 30-50 deg (12 km/h), %d at 50+ (3 km/h) | links under 0.3 m: %d\n", k3 + 0, k5 + 0, sl + 0
     printf "pattern placed at %d junctions (the rest laid turn by turn) | turns laid but not drivable: %d at %d\n", pt + 0, ms + 0, mj + 0
     printf "lines on top of a line the other way: %d at %d junctions (must be 0)\n", op + 0, oj + 0
+    printf "same-road U-turns over new links (uturn_check.lua): %d at %d junctions\n", su + 0, sj + 0
   }' "$OUT"
