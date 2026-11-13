@@ -30,6 +30,7 @@ awk -F'|' '
     if (s ~ /pattern=(exact|smooth)/) pt++
     match(s, /missing=([0-9]+)/, MS); if (MS[1] + 0 > 0) { ms += MS[1]; mj++ }
     match(s, /opposed=([0-9]+)/, OP); if (OP[1] + 0 > 0) { op += OP[1]; oj++ }
+    match(s, /uturn=([0-9]+)/, UT); if (UT[1] + 0 > 0) { su += UT[1]; sj++ }
     if ($3 !~ /err=0/) e++ }
   END {
     printf "%d built, %d refused, %d Lua errors | %d turns laid, %d refused\n", n, r + 0, e + 0, nw, rf
