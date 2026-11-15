@@ -69,6 +69,9 @@ function ADFlyoverEditor:getEditableNumbers()
     if self.tool == self.TOOL.ROADRUNS then
         return self:roadRunsNumbers(fieldEntry)
     end
+    if self.tool == self.TOOL.FIELDLINK then
+        return self:fieldLinkNumbers(fieldEntry)
+    end
     if self.tool == self.TOOL.PARALLEL then
         return { fieldEntry("distance", "m", 1, "offsetDistance", AD.FLYOVER_OFFSET_MIN, AD.FLYOVER_OFFSET_MAX,
             AD.FLYOVER_OFFSET_STEP, false, function() editor.offsetCache = nil end) }

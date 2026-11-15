@@ -97,3 +97,20 @@ The user agreed this spec on 2026-11-15. Build from it.
   harness. Then in game with a test card on Welker savegame3.
 - Multiplayer: the tool edits the network like the other tools. The MP beta's area locks apply
   (`project-multiplayer-beta`).
+
+## Built (2026-11-15, not yet tried in game)
+
+- `scripts/editor/FieldLinkTool.lua`: the tool. It hooks into Mouse, Draw, TypedEntry, FlyoverEditor and the
+  HUD the way road runs does. The icon is cell 18 in `textures/tool_icons.dds`. The help entry is in Help.lua
+  and the manual.
+- The T is laid by the junction tool's own place code (`applyJunctionPlace`), as place mode lays it.
+- How it was built, not set by the user:
+  - **from junctions** is a number on the card in both modes (default 30 m). At j20 itself your wiring sits
+    16 m from a far-lane fork, so the tool refuses there at 30 m.
+  - A link whose T's route check finds a route nobody laid, or a turn that can no longer be driven, is taken
+    back on its own, with the reason. Offline, with from junctions at 15 m, one auto link at x 444 broke 16
+    turns of a junction next to it. The check caught it.
+  - Auto mode works each link out again just before laying it, on the network as the links before it left it.
+- Offline: `tools/junction-harness/fieldlink.lua` (one link or AUTO=1, before/after picture) and
+  `fieldlinkcard.lua` (the real card in both modes). On Welker with your j20 wiring taken out, j20 lays your
+  farm-road T with all 12 routes as meant, and auto plans 3 to 5 links round the 3 km loop.

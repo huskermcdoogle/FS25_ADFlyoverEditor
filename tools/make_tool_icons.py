@@ -21,7 +21,7 @@ ICON_ORDER = [
     "parallel", "siding", "move", "smooth",
     "straighten", "divide", "convert", "merge",
     "name", "delete", "ground", "settings",
-    "roadruns", "junction",
+    "roadruns", "junction", "fieldlink",
 ]
 
 
@@ -129,6 +129,11 @@ ICONS["roadruns"] = _road_runs_shapes()
 ICONS["junction"] = [("poly", [(0.5, 0.14), (0.5, 0.86)], 0.06),
                      ("poly", [(0.14, 0.5), (0.86, 0.5)], 0.06),
                      ("poly", bez((0.60, 0.86), (0.62, 0.62), (0.86, 0.60)), 0.045)]
+# Field link: the field loop's edge at the top, the even Y onto it, the link down to the road.
+ICONS["fieldlink"] = [("poly", bez((0.14, 0.30), (0.5, 0.16), (0.86, 0.30)), 0.045),
+                      ("poly", [(0.32, 0.25), (0.5, 0.44), (0.68, 0.25)], 0.05),
+                      ("poly", [(0.5, 0.44), (0.5, 0.80)], 0.055),
+                      ("poly", [(0.14, 0.80), (0.86, 0.80)], 0.06)]
 
 
 def seg_dist(px, py, ax, ay, bx, by):

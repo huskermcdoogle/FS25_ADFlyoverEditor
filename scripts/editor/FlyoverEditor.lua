@@ -1667,6 +1667,8 @@ function ADFlyoverEditor:cancelPendingAction()
         self:roadRunsSelect(nil)
     elseif t == T.ROADRUNS and self.roadRuns ~= nil and #self.roadRuns.picks > 0 then
         self:roadRunsClearPicks()
+    elseif t == T.FIELDLINK and self.fieldLinkAuto ~= nil then
+        self.fieldLinkAuto = nil
     else
         return false
     end
@@ -2052,6 +2054,8 @@ function ADFlyoverEditor:update(dt)
         self:updateJunctionPreview()
     elseif self.tool == self.TOOL.ROADRUNS then
         self:updateRoadRuns(overPanel)
+    elseif self.tool == self.TOOL.FIELDLINK then
+        self:updateFieldLink(overPanel)
     end
 
     -- Move: a held press that has travelled past the threshold becomes a drag.
