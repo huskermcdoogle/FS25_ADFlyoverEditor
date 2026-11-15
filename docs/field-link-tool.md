@@ -59,7 +59,7 @@ The **mode** row has two choices: one link | auto.
 - Click a field loop. The tool plans links where the loop runs 9 to 50 m from a road. It adds links
   until no point on the loop is more than **longest drive** (default 400 m) from a link along the loop,
   or until no spot is left.
-- Card numbers: **longest drive** (400 m), **links apart** along the road (100 m), **from junctions** (30 m).
+- Card numbers: **longest drive** (400 m), **links apart** along the road (100 m), **from junctions** (15 m; the user, 2026-11-15, was 30 m).
 - Each planned link has a tick box and a number on the map. **Lay N links** lays the ticked ones.
   Nothing is laid before that. Undo takes the whole batch back.
 - When the target can't be met, the card says so and shows the best this field gets
@@ -75,7 +75,7 @@ Checked in this order. The first one that applies is shown.
 | No road square across within 50 m | No road within 50 m square across from here. |
 | Loop under 9 m from the near lane | The loop is only X m from the near lane here. The link and its Y need 9 m. |
 | Loop more than 20° off the road's line | The loop runs X° off the road here. Up to 20° is allowed. |
-| The T within 30 m of another junction | The T would be X m from (that junction). It needs 30 m. |
+| The T within 15 m of another junction | The T would be X m from another junction. It needs 15 m. |
 | The T within 100 m of another link's T | Another link's T is X m away along the road. Links stay 100 m apart. |
 | The road there is not two one-way lanes | (wording at build time; the farm-road T needs a road of one-way lanes) |
 
@@ -105,8 +105,8 @@ The user agreed this spec on 2026-11-15. Build from it.
   and the manual.
 - The T is laid by the junction tool's own place code (`applyJunctionPlace`), as place mode lays it.
 - How it was built, not set by the user:
-  - **from junctions** is a number on the card in both modes (default 30 m). At j20 itself your wiring sits
-    16 m from a far-lane fork, so the tool refuses there at 30 m.
+  - **from junctions** is a number on the card in both modes. At j20 itself a far-lane fork sits 16 m away,
+    so 30 m refused j20. The user set the default to 15 m (2026-11-15).
   - A link whose T's route check finds a route nobody laid, or a turn that can no longer be driven, is taken
     back on its own, with the reason. Offline, with from junctions at 15 m, one auto link at x 444 broke 16
     turns of a junction next to it. The check caught it.

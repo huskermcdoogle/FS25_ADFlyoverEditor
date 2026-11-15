@@ -38,7 +38,7 @@ E.FIELDLINK_MAX_AUTO = 12   -- auto: never more links than this on one loop
 E.fieldLinkMode = "one"     -- "one" | "auto"
 E.fieldLinkDrive = 400      -- auto: the longest drive along the loop to a link (m)
 E.fieldLinkApart = 100      -- auto: links at least this far apart along the road (m)
-E.fieldLinkJunc = 30        -- a new T at least this far from any other junction (m)
+E.fieldLinkJunc = 15        -- a new T at least this far from any other junction (m); the user, 2026-11-15: 15 m (j20 has a fork 16 m off)
 
 -- ---------------------------------------------------------------------------------------------
 -- small helpers

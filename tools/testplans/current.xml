@@ -8,7 +8,7 @@
 
      FIELD LINK TOOL (docs/field-link-tool.md, branch claude/beautiful-elion-fcafa0), first round,
      2026-11-15. Welker Farms, savegame3, junction beta on. The spot: the field loop east of j20, about
-     x -60, z 53 (j20 is your own wiring at x -101; the tool keeps 30 m from it). Offline the same spot
+     x -60, z 53 (j20 is your own wiring at x -101; the tool keeps 15 m from any junction). Offline the same spot
      laid the link, the Y and the farm-road T with the route check clean. -->
 <testPlan title="Field link tool - first round" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
@@ -22,5 +22,5 @@
           hint="Press Q once. The link, the Y and the T all go, and the road and loop are as before. PASS if so."/>
     <test id="auto" title="Welker: auto plans the same loop"
           passLog="field link auto %- loop"
-          hint="Card: auto. Click the same field loop. Planned links show on the map and the card. Ticks by itself. Then press lay, and Q."/>
+          hint="Card: auto. Click the same field loop. Links show on the map and card. Ticks by itself. Press lay (one may be taken back, the card says why), then Q."/>
 </testPlan>
