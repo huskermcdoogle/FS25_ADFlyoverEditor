@@ -1,4 +1,4 @@
-# Field link tool (spec, not built)
+# Field link tool (spec agreed 2026-11-15, not built)
 
 Joins an AutoDrive field loop to the main road with the mod's own connection, so trucks going into
 and out of a field take turns with road traffic.
@@ -79,13 +79,14 @@ Checked in this order. The first one that applies is shown.
 | The T within 100 m of another link's T | Another link's T is X m away along the road. Links stay 100 m apart. |
 | The road there is not two one-way lanes | (wording at build time; the farm-road T needs a road of one-way lanes) |
 
-## Still open: for the user
+## Also agreed (2026-11-15)
 
-1. **Where it sits on the tool bar.** Proposed: CONNECT, after junction.
-2. **Behind the junction beta switch?** It lays the junction tool's farm-road T, which is still BETA.
-   Proposed: yes, shown only when the junction beta is on.
-3. **Click lays, or click picks and right-click lays** (like the junction tool)? Proposed: click lays,
-   because undo is one step.
+1. **Tool bar:** CONNECT, after junction.
+2. **Behind the junction beta switch:** it lays the junction tool's farm-road T, which is still BETA,
+   so it shows only when the junction beta is on.
+3. **Click lays** the link, Y and T in one step. One undo takes it all back.
+
+The user agreed this spec on 2026-11-15. Build from it.
 
 ## For the build session
 
