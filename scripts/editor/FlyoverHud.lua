@@ -485,7 +485,8 @@ function ADFlyoverHud:buildRows(editor)
         { "CREATE", { T.DRAW, T.SPLINE, T.FIELDLOOP, T.PARALLEL, T.SIDING, T.ROADRUNS } },
         { "SHAPE", { T.MOVE, T.SMOOTH, T.STRAIGHTEN, T.DIVIDE, T.GROUND } },
         -- the junction tool is a beta (settings dialog: BETA - junction tool); off, it has no button
-        { "CONNECT", ADFlyoverSettings.get("junctionBeta") and { T.CONVERT, T.MERGE, T.JUNCTION } or { T.CONVERT, T.MERGE } },
+        -- the field link tool lays the junction tool's farm-road T, so it comes and goes with it (2026-11-15)
+        { "CONNECT", ADFlyoverSettings.get("junctionBeta") and { T.CONVERT, T.MERGE, T.JUNCTION, T.FIELDLINK } or { T.CONVERT, T.MERGE } },
         { "UTILITY", { T.NAME, T.DELETE } },
     }
     -- Atlas cell per tool (row-major in tool_icons.dds, see renderIcon), independent of grouping/order.
@@ -493,13 +494,14 @@ function ADFlyoverHud:buildRows(editor)
         [T.NONE] = 0, [T.DRAW] = 1, [T.SPLINE] = 2, [T.FIELDLOOP] = 3,
         [T.PARALLEL] = 4, [T.SIDING] = 5, [T.MOVE] = 6, [T.SMOOTH] = 7,
         [T.STRAIGHTEN] = 8, [T.DIVIDE] = 9, [T.CONVERT] = 10, [T.MERGE] = 11,
-        [T.NAME] = 12, [T.DELETE] = 13, [T.GROUND] = 14, [T.ROADRUNS] = 16, [T.JUNCTION] = 17,
+        [T.NAME] = 12, [T.DELETE] = 13, [T.GROUND] = 14, [T.ROADRUNS] = 16, [T.JUNCTION] = 17, [T.FIELDLINK] = 18,
     }
     for _, grp in ipairs(GROUPS) do
         add("section", grp[1])
         for _, id in ipairs(grp[2]) do
             local name = (id == T.NONE) and "select" or editor.TOOL_NAMES[id]
             if id == T.JUNCTION then name = "junction BETA" end
+            if id == T.FIELDLINK then name = "field link BETA" end
             add("tool", name, editor:toolKeyLabel(id), editor.tool == id, function() editor:setTool(id) end)
             rows[#rows].iconCell = ICON_CELL[id]
         end
@@ -847,6 +849,9 @@ function ADFlyoverHud:buildRows(editor)
     elseif editor.tool == editor.TOOL.ROADRUNS then
         -- RoadRunsTool.lua builds its own rows from the same kit
         editor:roadRunsCard({ tgl = tgl, seg = seg, segFlip = segFlip, btn = btn, add = add, numberAfter = numberAfter })
+    elseif editor.tool == editor.TOOL.FIELDLINK then
+        -- FieldLinkTool.lua builds its own rows from the same kit
+        editor:fieldLinkCard({ tgl = tgl, seg = seg, segFlip = segFlip, btn = btn, add = add, numberAfter = numberAfter })
     elseif editor.tool == editor.TOOL.FIELDLOOP then
         segFlip("priority", "primary", "secondary", editor.fieldLoopSubPrio, function() editor:toggleFieldLoopPriority() end)
         segCycle("track", editor.FIELD_LOOP_DIR_NAMES, nil, editor.fieldLoopDirection,

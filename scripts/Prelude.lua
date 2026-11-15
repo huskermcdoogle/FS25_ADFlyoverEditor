@@ -144,6 +144,7 @@ P.EDITOR_FILES = {
     "scripts/editor/tools/FieldLoop.lua",
     "scripts/editor/tools/Spline.lua",   -- the multi-point spline (road runs branch, re-homed at the 1.0.3.0 merge)
     "scripts/editor/RoadRunsTool.lua",   -- adds the road runs tool to ADFlyoverEditor, so after it
+    "scripts/editor/FieldLinkTool.lua",  -- the field link tool (docs/field-link-tool.md): uses the junction place code
 }
 
 P.state = "waiting" -- waiting | armed | gave-up | disabled
