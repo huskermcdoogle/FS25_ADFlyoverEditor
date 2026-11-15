@@ -230,6 +230,8 @@ local newKeys = {}
 for k in pairs(linksAfter) do if linksBefore[k] == nil then newKeys[k] = true end end
 local crossNo = crossingsWithoutPoint(linksAfter, newKeys)
 local uturns = uTurnRoutes(newKeys)
+-- RULE: no route in on a road and back out on the same road (uturn_check.lua) over a link the build laid.
+local sameRoad = #dofile("uturn_check.lua")(CX, CZ, { R = 30, newKeys = newKeys, show = os.getenv("SHOWUTURN") == "1" })
 -- RULE: never two lines on top of each other, the opposite way (the user, 2026-10-08). Counts new
 -- one-way links with a one-way link running back the other way (within 25 degrees of opposite) less
 -- than 1 m from the new link's middle. A two-way link is one line, not two, and is not counted; nor
@@ -486,9 +488,9 @@ if os.getenv("NODEAT") then
         end
     end
 end
-print(string.format("rules: %d two-way turn link(s) | %d crossing(s) without a shared point | %d extra route(s) of %d | (%d long U-turn guesses)",
-    dualTurns, crossNo, extra, rc and rc.routes or 0, uturns))
+print(string.format("rules: %d two-way turn link(s) | %d crossing(s) without a shared point | %d extra route(s) of %d | %d same-road U-turn(s) | (%d long U-turn guesses)",
+    dualTurns, crossNo, extra, rc and rc.routes or 0, sameRoad, uturns))
 local sh = ADFlyoverEditor.junctionLastShared or { joined = 0, shallow = 0 }
-print(string.format("COUNTS %.1f %.1f moves=%d new=%d refused=%d points=%d links=%d dual=%d teal=%d cross=%d extra=%d routes=%d shared=%d shallow=%d squared=%d kink30=%d kink50=%d short=%d pattern=%s missing=%d opposed=%d why=%s",
+print(string.format("COUNTS %.1f %.1f moves=%d new=%d refused=%d points=%d links=%d dual=%d teal=%d cross=%d extra=%d routes=%d shared=%d shallow=%d squared=%d kink30=%d kink50=%d short=%d pattern=%s missing=%d opposed=%d uturn=%d why=%s",
     CX, CZ, moves, newMoves, refused, after.points - before.points, after.links - before.links,
-    dualTurns, after.teal - before.teal, crossNo, extra, rc and rc.routes or 0, sh.joined, sh.shallow, sh.squared or 0, kink30, kink50, short, ADFlyoverEditor.junctionLastPattern and ADFlyoverEditor.junctionLastPattern.shape or "no", rc and rc.missing and #rc.missing or 0, opposed, (ADFlyoverEditor.junctionLastPatternWhy or "-"):gsub(" ", "_")))
+    dualTurns, after.teal - before.teal, crossNo, extra, rc and rc.routes or 0, sh.joined, sh.shallow, sh.squared or 0, kink30, kink50, short, ADFlyoverEditor.junctionLastPattern and ADFlyoverEditor.junctionLastPattern.shape or "no", rc and rc.missing and #rc.missing or 0, opposed, sameRoad, (ADFlyoverEditor.junctionLastPatternWhy or "-"):gsub(" ", "_")))

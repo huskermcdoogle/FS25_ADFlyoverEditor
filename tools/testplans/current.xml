@@ -6,21 +6,10 @@
      Every log line is matched against every step, so each step ticks on a line only it can see, and no
      step has a failLog.
 
-     FIELD LINK TOOL (docs/field-link-tool.md, branch claude/beautiful-elion-fcafa0), first round,
-     2026-11-15. Welker Farms, savegame3, junction beta on. The spot: the field loop east of j20, about
-     x -60, z 53 (j20 is your own wiring at x -101; the tool keeps 15 m from any junction). Offline the same spot
-     laid the link, the Y and the farm-road T with the route check clean. -->
-<testPlan title="Field link tool - first round" build="@BUILD@">
+     2026-11-15: main now holds the field link tool (passed 5/5, build 764.2e5c990), the issue 33 flicker
+     fix and the Welker j6 fix (both passed 5/5, build 769.9f3c534). No open card; the next round writes
+     its own steps here. -->
+<testPlan title="No open tests" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
-          hint="Load Welker Farms (savegame3). This ticks by itself."/>
-    <test id="oneLink" title="Welker: lay one field link at x -60, z 53"
-          passLog="field link %- laid at the loop"
-          hint="Field link tool (CONNECT, after junction), one link. Hover the field loop at x -60, z 53. Card says Fits. Click. Ticks by itself."/>
-    <test id="looks" title="Welker: the link looks right"
-          hint="Fly down. The link runs square to the road, the Y meets the loop both ways, the T matches your own farm-road T. PASS if so."/>
-    <test id="undo" title="Welker: one undo takes it all back"
-          hint="Press Q once. The link, the Y and the T all go, and the road and loop are as before. PASS if so."/>
-    <test id="auto" title="Welker: auto plans the same loop"
-          passLog="field link auto %- loop"
-          hint="Card: auto. Click the same field loop. Links show on the map and card. Ticks by itself. Press lay (one may be taken back, the card says why), then Q."/>
+          hint="Load any save. This ticks by itself."/>
 </testPlan>
