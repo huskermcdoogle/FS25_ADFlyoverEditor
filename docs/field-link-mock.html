@@ -1,0 +1,395 @@
+<title>Field Link Tool</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: the in-game card on the left, a plan view of one field on the right. Single dark look on purpose: it copies the editor's Contrast Dark + amber theme. */
+:root {
+  color-scheme: dark;
+  --page: #07090d;
+  --panel: #0c0f14; --panel-border: #2b313d; --card: #10141b; --header: #1a2130;
+  --text: #e8ecf2; --header-text: #dfe7f2; --section: #8894a6; --muted: #7c8494;
+  --tool: #161b24; --hover: #222b39; --stepper: #232b38; --stepper-text: #cbd4e0;
+  --accent: #f5a524; --accent-text: #0a0d12; --danger: #ff6b6b; --danger-bg: #3a1416;
+  --ok: #E69F00; --bad: #D55E00; --road: #8a93a3; --loop: #c3c9d4; --laid: #f2f4f8;
+  --font: "Inter", system-ui, "Segoe UI", sans-serif;
+}
+body { background: var(--page); color: var(--text); font-family: var(--font); font-size: 14px; }
+.wrap { max-width: 1060px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0 0 18px; max-width: 70ch; line-height: 1.5; }
+.grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 6px; overflow: hidden; }
+.head { background: var(--header); color: var(--header-text); padding: 9px 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.beta { font-size: 11px; color: var(--accent); letter-spacing: .06em; }
+.body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+.sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--section); margin-top: 4px; }
+.seg { display: flex; border: 1px solid var(--panel-border); border-radius: 4px; overflow: hidden; }
+.seg button { flex: 1; background: var(--tool); color: var(--text); border: 0; padding: 7px 4px; font: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--panel-border); }
+.seg button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.seg button:hover:not(.on) { background: var(--hover); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.row .k { color: var(--muted); }
+.row .v { color: var(--accent); font-weight: 500; }
+.num { display: flex; align-items: center; gap: 0; }
+.num button { width: 26px; height: 26px; background: var(--stepper); color: var(--stepper-text); border: 0; font: inherit; font-size: 16px; cursor: pointer; }
+.num button:first-child { border-radius: 4px 0 0 4px; } .num button:last-child { border-radius: 0 4px 4px 0; }
+.num span { min-width: 64px; text-align: center; background: var(--tool); height: 26px; line-height: 26px; color: var(--accent); font-weight: 500; }
+.btn { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 4px; padding: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn[disabled] { background: var(--stepper); color: var(--muted); cursor: default; }
+.btn.ghost { background: var(--tool); color: var(--text); border: 1px solid var(--panel-border); font-weight: 500; }
+.hint { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.shape { background: var(--card); border: 1px solid var(--panel-border); border-radius: 4px; }
+.shape svg { display: block; width: 100%; height: auto; }
+.warn { background: var(--danger-bg); border: 1px solid var(--danger); color: #ffd6d6; border-radius: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.4; }
+.okline { color: var(--accent); font-size: 13px; }
+.list { display: flex; flex-direction: column; gap: 4px; }
+.item { display: flex; align-items: center; gap: 8px; background: var(--tool); border-radius: 4px; padding: 5px 8px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.item input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.item .n { width: 18px; height: 18px; border-radius: 50%; background: var(--ok); color: #111; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.item.off .n { background: transparent; border: 1.5px dashed var(--ok); color: var(--ok); }
+.item .d { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+.map { padding: 0; }
+.map .head { font-weight: 500; }
+.map svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 12px 10px; color: var(--muted); font-size: 12.5px; }
+.legend i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 6px; }
+.decided { margin-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.decided b { color: var(--text); font-weight: 500; }
+button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+[hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <h1>Field link: card mock</h1>
+  <p class="lede">A mock of the tool card. It doesn't touch the game. Hover the field loop on the right to see a link, and click to lay one. Switch to auto to see the links it would plan for this field. The field is made up, drawn at 1 px = 1.25 m.</p>
+
+  <div class="grid">
+    <div class="panel" id="card">
+      <div class="head"><span>field link</span><span class="beta">BETA</span></div>
+      <div class="body">
+        <div class="seg" role="group" aria-label="mode">
+          <button id="m1" class="on">one link</button>
+          <button id="m2">auto</button>
+        </div>
+
+        <div id="one">
+          <div class="body" style="padding:0">
+            <div class="shape" id="shape"></div>
+            <div class="row"><span class="k">loop to road</span><span class="v" id="r-dist">-</span></div>
+            <div class="row"><span class="k">loop slant</span><span class="v" id="r-slant">-</span></div>
+            <div class="row"><span class="k">link</span><span class="v" id="r-link">-</span></div>
+            <div class="row"><span class="k">Y onto the loop</span><span class="v">even, 45° / 45°</span></div>
+            <div class="row"><span class="k">reach</span><span class="v">9 to 50 m</span></div>
+            <div id="status"></div>
+            <div class="hint">Hover the field loop. Click lays the link, its Y and the farm-road T. Undo takes all of it back.</div>
+          </div>
+        </div>
+
+        <div id="auto" hidden>
+          <div class="body" style="padding:0">
+            <div class="sec">plan</div>
+            <div class="row"><span class="k">longest drive</span><div class="num"><button data-k="drive" data-d="-50" aria-label="less">-</button><span id="v-drive"></span><button data-k="drive" data-d="50" aria-label="more">+</button></div></div>
+            <div class="row"><span class="k">links apart</span><div class="num"><button data-k="apart" data-d="-10" aria-label="less">-</button><span id="v-apart"></span><button data-k="apart" data-d="10" aria-label="more">+</button></div></div>
+            <div class="row"><span class="k">from junctions</span><div class="num"><button data-k="junc" data-d="-5" aria-label="less">-</button><span id="v-junc"></span><button data-k="junc" data-d="5" aria-label="more">+</button></div></div>
+            <div class="sec">links</div>
+            <div class="list" id="plan"></div>
+            <div class="row"><span class="k">longest drive now</span><span class="v" id="r-worst">-</span></div>
+            <div id="astatus"></div>
+            <button class="btn" id="lay">lay links</button>
+            <div class="hint">In game, you click a field loop to plan its links. Untick a link to leave it out. Nothing is laid until you press lay.</div>
+          </div>
+        </div>
+
+        <button class="btn ghost" id="undo">undo</button>
+      </div>
+    </div>
+
+    <div class="panel map">
+      <div class="head"><span>plan view</span><span class="beta" id="cursorinfo"></span></div>
+      <svg id="map" viewBox="0 0 640 430" role="img" aria-label="Plan view of a field loop next to two roads"></svg>
+      <div class="legend">
+        <span><i style="border-top:3px solid var(--road)"></i>road</span>
+        <span><i style="border-top:2px solid var(--loop)"></i>field loop</span>
+        <span><i style="border-top:6px solid var(--ok);opacity:.45"></i>link fits here</span>
+        <span><i style="border-top:2px dashed var(--bad)"></i>no link here</span>
+        <span><i style="border-top:3px solid var(--laid)"></i>laid link</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="decided">
+    <b>Agreed with you so far:</b> one two-way link line &middot; an even Y onto the loop (tie 3.5 m off, legs 3.5 m along, 45° / 45°) &middot; the loop must be 9 to 50 m from the near lane &middot; auto mode counts links by the longest drive along the loop.
+    <br><b>Still to settle in the spec:</b> where the tool sits on the tool bar, and whether it needs the junction beta switch.
+  </div>
+</div>
+
+<script>
+const M = 1.25, LANE = 3.7, HALF = LANE / 2, REACH = 50, MINR = 9, SLANT = 20;
+const ROADS = [
+  { id: "R1", a: [0, 347], b: [640, 347] },
+  { id: "R2", a: [600, 0], b: [600, 347] },
+];
+const JUNCS = [ { x: 600, y: 347, name: "the corner T" }, { x: 360, y: 347, name: "the yard entrance" } ];
+const V = [[60,80],[80,60],[510,60],[530,75],[565,290],[555,302],[420,320],[300,335.4],[160,335.4],[100,340.2],[75,340],[60,325]];
+const set = { drive: 400, apart: 100, junc: 30 };
+let mode = "one", hover = null, laid = [], ticks = {}, history = [];
+
+const S = [];
+(function sample() {
+  let s = 0;
+  for (let k = 0; k < V.length; k++) {
+    const p = V[k], q = V[(k + 1) % V.length];
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 2));
+    for (let j = 0; j < n; j++) {
+      const t = j / n; S.push({ x: p[0] + (q[0] - p[0]) * t, y: p[1] + (q[1] - p[1]) * t, s });
+      s += L / n * M;
+    }
+  }
+  S.total = s;
+  S.forEach((p, i) => {
+    const a = S[(i - 2 + S.length) % S.length], b = S[(i + 2) % S.length];
+    const l = Math.hypot(b.x - a.x, b.y - a.y); p.tx = (b.x - a.x) / l; p.tz = (b.y - a.y) / l;
+  });
+})();
+
+function inside(x, y) {
+  let c = false;
+  for (let i = 0, j = V.length - 1; i < V.length; j = i++) {
+    const [xi, yi] = V[i], [xj, yj] = V[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+function probe(i) {
+  const p = S[i]; let best = null;
+  for (const r of ROADS) {
+    const dx = r.b[0] - r.a[0], dz = r.b[1] - r.a[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    const t = (p.x - r.a[0]) * ux + (p.y - r.a[1]) * uz;
+    if (t < 0 || t > len) continue;
+    const fx = r.a[0] + ux * t, fz = r.a[1] + uz * t, d = Math.hypot(fx - p.x, fz - p.y);
+    if (d < 0.5) continue;
+    if (inside(p.x + (fx - p.x) / d * 2, p.y + (fz - p.y) / d * 2)) continue;
+    const near = d * M - HALF;
+    if (!best || near < best.near) {
+      const slant = Math.acos(Math.min(1, Math.abs(p.tx * ux + p.tz * uz))) * 180 / Math.PI;
+      best = { i, road: r, along: t, fx, fz, near, slant };
+    }
+  }
+  return best;
+}
+
+function gapTo(a, b) {
+  if (a.road === b.road) return Math.abs(a.along - b.along) * M;
+  return Math.hypot(a.fx - b.fx, a.fz - b.fz) * M;
+}
+
+function judge(i, others, opt) {
+  const pr = probe(i);
+  if (!pr || pr.near > REACH) return { ok: false, pr, why: "No road within " + REACH + " m square across from here." };
+  if (pr.near < MINR) return { ok: false, pr, why: "The loop is only " + pr.near.toFixed(1) + " m from the near lane here. The link and its Y need " + MINR + " m." };
+  if (pr.slant > SLANT) return { ok: false, pr, why: "The loop runs " + Math.round(pr.slant) + "° off the road here. Up to " + SLANT + "° is allowed." };
+  const jmin = opt && opt.junc != null ? opt.junc : 30;
+  for (const j of JUNCS) {
+    const d = Math.hypot(pr.fx - j.x, pr.fz - j.y) * M;
+    if (d < jmin) return { ok: false, pr, why: "The T would be " + d.toFixed(0) + " m from " + j.name + ". It needs " + jmin + " m." };
+  }
+  const apart = opt && opt.apart != null ? opt.apart : 100;
+  for (const o of others || []) {
+    const g = gapTo(pr, o);
+    if (g < apart) return { ok: false, pr, why: "Another link's T is " + g.toFixed(0) + " m away along the road. Links stay " + apart + " m apart." };
+  }
+  return { ok: true, pr };
+}
+
+function loopGap(a, b) { const d = Math.abs(a - b); return Math.min(d, S.total - d); }
+function worstDrive(links) {
+  if (!links.length) return Infinity;
+  let w = 0;
+  for (const p of S) { let m = Infinity; for (const l of links) m = Math.min(m, loopGap(p.s, S[l.i].s)); w = Math.max(w, m); }
+  return w;
+}
+
+function planAuto() {
+  const chosen = [];
+  for (let n = 0; n < 8; n++) {
+    const cur = worstDrive(laid.concat(chosen));
+    if (cur <= set.drive) break;
+    let best = null, bestW = cur;
+    for (let i = 0; i < S.length; i += 2) {
+      const r = judge(i, laid.concat(chosen), set);
+      if (!r.ok) continue;
+      const ia = (i - 6 + S.length) % S.length, ib = (i + 6) % S.length;
+      if (!judge(ia, [], set).ok || !judge(ib, [], set).ok) continue;
+      const cand = Object.assign({}, r.pr);
+      const w = worstDrive(laid.concat(chosen, [cand]));
+      if (w < bestW - 1) { bestW = w; best = cand; }
+    }
+    if (!best) break;
+    chosen.push(best);
+  }
+  chosen.sort((a, b) => a.fx - b.fx);
+  return chosen;
+}
+
+const svg = document.getElementById("map");
+function pts(arr) { return arr.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "); }
+
+function drawLink(l, cls) {
+  const p = S[l.i];
+  const col = cls === "laid" ? "var(--laid)" : "var(--ok)";
+  const dash = cls === "off" ? ' stroke-dasharray="4 3"' : "";
+  const w = cls === "off" ? 1.5 : 3;
+  return '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + l.fx + '" y2="' + l.fz + '" stroke="' + col + '" stroke-width="' + w + '"' + dash + '/>' +
+    '<circle cx="' + l.fx + '" cy="' + l.fz + '" r="' + (cls === "off" ? 4 : 5) + '" fill="' + (cls === "off" ? "none" : col) + '" stroke="' + col + '" stroke-width="1.5"/>';
+}
+
+function render() {
+  let h = "";
+  h += '<rect x="0" y="0" width="640" height="430" fill="#0b0e12"/>';
+  h += '<polygon points="' + pts(V) + '" fill="#1a1d14"/>';
+  h += '<text x="300" y="200" fill="#5d6455" font-size="14" text-anchor="middle" font-family="Inter, sans-serif">field</text>';
+  const runs = [];
+  let cur = null;
+  const plan = mode === "auto" ? planAuto() : [];
+  S.forEach((p, i) => {
+    const r = judge(i, [], set);
+    const k = r.ok ? "ok" : (r.pr && r.pr.near <= REACH ? "bad" : "far");
+    if (!cur || cur.k !== k) { cur = { k, pts: [] }; runs.push(cur); if (runs.length > 1) runs[runs.length - 2].pts.push([p.x, p.y]); }
+    cur.pts.push([p.x, p.y]);
+  });
+  for (const r of runs) {
+    if (r.k === "ok") h += '<polyline points="' + pts(r.pts) + '" fill="none" stroke="var(--ok)" stroke-width="9" stroke-opacity=".28" stroke-linecap="round"/>';
+    if (r.k === "bad") h += '<polyline points="' + pts(r.pts) + '" fill="none" stroke="var(--bad)" stroke-width="5" stroke-dasharray="6 4"/>';
+  }
+  h += '<polygon points="' + pts(V) + '" fill="none" stroke="var(--loop)" stroke-width="1.6"/>';
+  h += '<line x1="360" y1="347" x2="360" y2="425" stroke="var(--road)" stroke-width="3"/>';
+  for (const r of ROADS) h += '<line x1="' + r.a[0] + '" y1="' + r.a[1] + '" x2="' + r.b[0] + '" y2="' + r.b[1] + '" stroke="var(--road)" stroke-width="4"/>';
+  for (const j of JUNCS) h += '<circle cx="' + j.x + '" cy="' + j.y + '" r="' + (set.junc / M) + '" fill="none" stroke="var(--road)" stroke-width="1" stroke-dasharray="2 3"/>';
+  for (const l of laid) h += drawLink(l, "laid");
+  if (mode === "auto") {
+    plan.forEach((l, n) => {
+      const key = l.i; if (ticks[key] === undefined) ticks[key] = true;
+      h += drawLink(l, ticks[key] ? "plan" : "off");
+      h += '<text x="' + (S[l.i].x) + '" y="' + (S[l.i].y - 10) + '" fill="var(--ok)" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">' + (n + 1) + '</text>';
+    });
+    renderPlan(plan);
+  } else if (hover != null) {
+    const r = judge(hover, laid, set);
+    if (r.pr) {
+      const p = S[hover];
+      h += '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + r.pr.fx + '" y2="' + r.pr.fz + '" stroke="' + (r.ok ? "var(--ok)" : "var(--bad)") + '" stroke-width="' + (r.ok ? 3 : 2) + '"' + (r.ok ? "" : ' stroke-dasharray="4 3"') + '/>';
+    }
+    h += '<circle cx="' + S[hover].x + '" cy="' + S[hover].y + '" r="5" fill="none" stroke="var(--laid)" stroke-width="1.5"/>';
+    renderOne(r);
+  } else renderOne(null);
+  svg.innerHTML = h;
+}
+
+function shapeSvg(near, slant, ok) {
+  const W = 276, H = 170;
+  const top = Math.max(near + 3, 12), bot = -LANE - 2;
+  const sc = Math.min((H - 24) / (top - bot), 6.5);
+  const X = m => W / 2 + m * sc, Y = m => H - 12 - (m - bot) * sc;
+  const th = slant * Math.PI / 180, ux = Math.cos(th), uz = Math.sin(th), nx = Math.sin(th), nz = -Math.cos(th);
+  const P = [0, near], tie = [P[0] + 3.5 * nx, P[1] + 3.5 * nz];
+  const tx = tie[0], mouth = [tx, HALF], C = [tx, 0], T = [tx, -HALF];
+  const lA = [P[0] - 3.5 * ux, P[1] - 3.5 * uz], lB = [P[0] + 3.5 * ux, P[1] + 3.5 * uz];
+  const g = "#009E73", o = "#D55E00", col = ok ? "var(--ok)" : "var(--bad)";
+  const L = (a, b, c, w, extra) => '<line x1="' + X(a[0]).toFixed(1) + '" y1="' + Y(a[1]).toFixed(1) + '" x2="' + X(b[0]).toFixed(1) + '" y2="' + Y(b[1]).toFixed(1) + '" stroke="' + c + '" stroke-width="' + w + '"' + (extra || "") + '/>';
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="the link shape at this spot">';
+  s += '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L9 5L1 9z" fill="#cbd4e0"/></marker></defs>';
+  const far = 40;
+  s += L([P[0] - far * ux, P[1] - far * uz], [P[0] + far * ux, P[1] + far * uz], "var(--loop)", 2);
+  s += L([-30, 0], [30, 0], "var(--road)", 2.5, ' marker-end="url(#ah)"');
+  s += L([30, -LANE], [-30, -LANE], "var(--road)", 2.5, ' marker-end="url(#ah)"');
+  s += L(lA, tie, col, 2.5) + L(lB, tie, col, 2.5) + L(tie, mouth, col, 2.5) + L(mouth, C, col, 2.5) + L(C, T, col, 2.5);
+  if (ok) {
+    s += L([tx - LANE, 0], mouth, "#cbd4e0", 1.2) + L(mouth, [tx + LANE, 0], "#cbd4e0", 1.2);
+    s += L([tx + LANE, -LANE], T, "#cbd4e0", 1.2) + L(T, [tx - LANE, -LANE], "#cbd4e0", 1.2);
+  }
+  for (const q of [tie, mouth, C, T, lA, lB]) s += '<circle cx="' + X(q[0]).toFixed(1) + '" cy="' + Y(q[1]).toFixed(1) + '" r="2.6" fill="' + col + '"/>';
+  const bx = W - 58;
+  s += '<line x1="' + bx + '" y1="' + Y(0) + '" x2="' + bx + '" y2="' + Y(near) + '" stroke="#7c8494" stroke-width="1"/>';
+  s += '<text x="' + (bx + 5) + '" y="' + ((Y(0) + Y(near)) / 2 + 4) + '" fill="#cbd4e0" font-size="11" font-family="Inter, sans-serif">' + near.toFixed(1) + ' m</text>';
+  s += '<text x="' + (X(tx) + 8) + '" y="' + (Y(tie[1]) + 4) + '" fill="#cbd4e0" font-size="11" font-family="Inter, sans-serif">tie</text>';
+  s += '<text x="' + (X(tx) + 8) + '" y="' + (Y(HALF) - 2) + '" fill="#cbd4e0" font-size="11" font-family="Inter, sans-serif">mouth</text>';
+  s += '<text x="6" y="14" fill="#7c8494" font-size="11" font-family="Inter, sans-serif">field loop</text>';
+  s += '<text x="6" y="' + (H - 4) + '" fill="#7c8494" font-size="11" font-family="Inter, sans-serif">road</text>';
+  return s + "</svg>";
+}
+
+function renderOne(r) {
+  const el = id => document.getElementById(id);
+  if (!r || !r.pr) {
+    el("shape").innerHTML = '<div class="hint" style="padding:22px 12px;text-align:center">Hover the field loop to see the link here.</div>';
+    el("r-dist").textContent = "-"; el("r-slant").textContent = "-"; el("r-link").textContent = "-";
+    el("status").innerHTML = r ? '<div class="warn">' + r.why + '</div>' : "";
+    return;
+  }
+  const pr = r.pr, near = Math.min(pr.near, 60);
+  el("shape").innerHTML = shapeSvg(Math.max(near, 4.5), pr.slant, r.ok);
+  el("r-dist").textContent = pr.near > 99 ? "over 99 m" : pr.near.toFixed(1) + " m";
+  el("r-slant").textContent = Math.round(pr.slant) + "°";
+  el("r-link").textContent = r.ok ? (pr.near - HALF - 3.5).toFixed(1) + " m, two-way" : "-";
+  el("status").innerHTML = r.ok ? '<div class="okline">Fits. Click lays it.</div>' : '<div class="warn">' + r.why + '</div>';
+}
+
+function renderPlan(plan) {
+  const box = document.getElementById("plan");
+  if (!plan.length) box.innerHTML = '<div class="hint">' + (laid.length ? "No more links needed or none fit." : "No spot on this loop fits a link.") + '</div>';
+  else box.innerHTML = plan.map((l, n) => {
+    const on = ticks[l.i] !== false;
+    return '<label class="item' + (on ? "" : " off") + '"><input type="checkbox" data-i="' + l.i + '"' + (on ? " checked" : "") + '><span class="n">' + (n + 1) + '</span>link ' + (n + 1) + '<span class="d">' + l.near.toFixed(0) + ' m to the road</span></label>';
+  }).join("");
+  const using = laid.concat(plan.filter(l => ticks[l.i] !== false));
+  const w = worstDrive(using);
+  document.getElementById("r-worst").textContent = isFinite(w) ? Math.round(w) + " m" : "-";
+  const n = plan.filter(l => ticks[l.i] !== false).length;
+  const lay = document.getElementById("lay");
+  lay.textContent = n ? "lay " + n + (n === 1 ? " link" : " links") : "lay links"; lay.disabled = !n;
+  const as = document.getElementById("astatus");
+  as.innerHTML = isFinite(w) && w > set.drive
+    ? '<div class="warn">Can\'t get under ' + set.drive + ' m. The loop only comes near a road on part of its way round. ' + Math.round(w) + ' m is the best for this field.</div>' : "";
+  box.querySelectorAll("input").forEach(c => c.onchange = () => { ticks[c.dataset.i] = c.checked; render(); });
+}
+
+function nearest(evt) {
+  const r = svg.getBoundingClientRect(), x = (evt.clientX - r.left) / r.width * 640, y = (evt.clientY - r.top) / r.height * 430;
+  let bi = null, bd = 16;
+  S.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; bi = i; } });
+  return bi;
+}
+svg.addEventListener("pointermove", e => { if (mode !== "one") return; const i = nearest(e); if (i !== hover && i != null) { hover = i; render(); } });
+svg.addEventListener("click", e => {
+  if (mode !== "one") return;
+  const i = nearest(e); if (i == null) return; hover = i;
+  const r = judge(i, laid, set);
+  if (r.ok) { laid.push(Object.assign({}, r.pr)); history.push(1); }
+  render();
+});
+document.getElementById("lay").onclick = () => {
+  const plan = planAuto().filter(l => ticks[l.i] !== false);
+  if (!plan.length) return;
+  plan.forEach(l => laid.push(Object.assign({}, l))); history.push(plan.length); ticks = {}; render();
+};
+document.getElementById("undo").onclick = () => { const n = history.pop(); if (n) laid.splice(laid.length - n, n); ticks = {}; render(); };
+function setMode(m) {
+  mode = m; document.getElementById("m1").classList.toggle("on", m === "one"); document.getElementById("m2").classList.toggle("on", m === "auto");
+  document.getElementById("one").hidden = m !== "one"; document.getElementById("auto").hidden = m !== "auto"; ticks = {}; render();
+}
+document.getElementById("m1").onclick = () => setMode("one");
+document.getElementById("m2").onclick = () => setMode("auto");
+const LIM = { drive: [100, 2000], apart: [50, 500], junc: [20, 100] };
+document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
+  const k = b.dataset.k; set[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], set[k] + Number(b.dataset.d))); showSet(); ticks = {}; render();
+});
+function showSet() { for (const k in set) document.getElementById("v-" + k).textContent = set[k] + " m"; }
+showSet();
+hover = S.reduce((b, p, i) => (Math.abs(p.x - 230) + Math.abs(p.y - 335.4) < Math.abs(S[b].x - 230) + Math.abs(S[b].y - 335.4) ? i : b), 0);
+render();
+</script>
