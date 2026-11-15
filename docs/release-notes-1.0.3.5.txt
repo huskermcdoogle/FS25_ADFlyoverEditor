@@ -1,0 +1,19 @@
+1.0.3.5 - Steady network, field links
+
+Camera and screen
+- The network no longer flickers in the editor. It was redrawn round the mouse cursor on every frame, so moving the mouse made lines and arrows pop on and off, worst when zoomed out. Now it is drawn round the middle of the view, reaches further when you zoom out (up to 300 m), and only moves after the camera has moved a fair way.
+- The console command FlyoverArrowTest switches the old way back on for a side-by-side look.
+- The editor shows AutoDrive's points (the balls) even when AutoDrive's own editor is off.
+
+Junction tool (beta)
+- A road passing by no longer stops the mod's T. A field loop or other road running alongside, but not joining, no longer counts as more roads, so the T is laid instead of turn-by-turn pieces.
+
+Field link (beta, new)
+- Joins an AutoDrive field loop to the main road, so trucks going into and out of a field take turns with road traffic. It lays one two-way link square to the road, an even Y onto the loop and the junction tool's farm-road T where the link meets the road. One undo takes it all back.
+- Auto plans links round a whole loop by the longest drive along it. Untick any you don't want, then lay. A link whose T would break routes nearby is taken back on its own.
+- Under Connect. It comes and goes with the junction tool (BETA section of the settings dialog).
+
+Help
+- German and Portuguese help caught up with the English help of 1.0.3.4.
+
+Single player only. Requires AutoDrive (tested with 3.0.1.4).
