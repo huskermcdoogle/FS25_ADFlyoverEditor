@@ -1,10 +1,17 @@
 # Translations
 
-Thank you for helping! The Brazilian Portuguese (PT-BR) draft is in one file:
+Thank you for helping! Each language is one file:
 
-**[`scripts/editor/locale/br.lua`](../scripts/editor/locale/br.lua)**
+| Language | File | State |
+|---|---|---|
+| German | [`scripts/editor/Locale.lua`](../scripts/editor/Locale.lua) | complete |
+| Brazilian Portuguese (PT-BR) | [`scripts/editor/locale/br.lua`](../scripts/editor/locale/br.lua) | first draft, since 1.0.3.0 |
+| French | [`scripts/editor/locale/fr.lua`](../scripts/editor/locale/fr.lua) | first draft, new |
+| Russian | [`scripts/editor/locale/ru.lua`](../scripts/editor/locale/ru.lua) | first draft, new |
 
-It is a first draft made with Claude's help. It needs a native speaker to make it sound natural.
+The Portuguese, French and Russian files are first drafts made with Claude's help. They need a native speaker to make them sound natural. French and Russian were asked for by players on KingMods.
+
+The game's language setting picks the file. Canadian French uses the French file.
 
 ## How to edit
 
@@ -13,7 +20,7 @@ Each line looks like this:
     ["MODE"] = "MODO",
 
 - The part in the **first** brackets is the English text shown in the editor. **Do not change it.**
-- The part after `=` is the Portuguese. **Change this** whenever it sounds wrong.
+- The part after `=` is your language. **Change this** whenever it sounds wrong.
 - Keep `%d`, `%s` and `%.1f` exactly as they are. The game fills in numbers there.
 - Keep it short. The editor panel is narrow, and long labels get cut off.
 - Keep the quote marks and the comma at the end of the line.
@@ -21,7 +28,13 @@ Each line looks like this:
 
 Long help text (the `HELP` section) is one paragraph per line. Do not break it into short lines yourself, because the editor wraps it.
 
-## What to check
+Section titles in `GENERAL` are written in capitals by hand (the editor cannot make Cyrillic or accented letters upper-case itself).
+
+To see which English texts a file is still missing, run from the repository folder:
+
+    lua tools/locale_coverage.lua fr
+
+## Brazilian Portuguese
 
 1. **Terms.** The same word should be used for the same thing everywhere. The words we chose:
 
@@ -51,19 +64,109 @@ Long help text (the `HELP` section) is one paragraph per line. Do not break it i
 
 3. **The junction help** was translated from the German version, because the English has no text for it yet.
 
+4. About 70 newer texts (junction card, spline card) are not in the Portuguese file yet and show in English.
+
+## French
+
+1. **Terms:**
+
+   | English | French |
+   |---|---|
+   | waypoint | point |
+   | span | tronçon |
+   | run | parcours |
+   | junction / crossing | carrefour / croisement |
+   | junction turn | virage |
+   | lane | voie |
+   | track | tracé |
+   | siding | évitement |
+   | field loop | tour de champ |
+   | one-way / two-way | sens unique / double sens |
+   | reverse-way | marche arrière |
+   | primary / secondary | principale / secondaire |
+   | falloff | atténuation |
+   | picks | choix |
+   | tool card | carte d'outil |
+   | Ground (the tool) | reposer |
+   | Smooth / Straighten | lisser / redresser |
+   | road runs | parcours routiers |
+   | undo / redo | annuler / rétablir |
+   | clear / build | effacer / construire |
+
+2. **Words we are not sure about:**
+   - "reposer" for *Ground* (put points back on the surface), and "hors sol" for *off the ground* (it means both floating and buried points)
+   - "abandonner" for *cancel*, because "annuler" is already *undo*
+   - "oui / non" for *on / off*, to keep labels short. The game itself may say "activé / désactivé".
+   - "zone balayée" for the *swept path* of a vehicle (maybe "enveloppe de giration"?)
+   - "flux" for the same way / opposite toggle in Parallel
+   - "écart de jonction" for *combo gap*
+   - "remorque coupe" for *trailer cut-in*
+   - "assouplir" for *relax* (a Smooth mode)
+   - "passer" for *fit* ("le modèle ne passe pas" = the pattern won't fit)
+   - "COPIER ET DÉTACHER" and "RACCORD" (Move's copy and auto-hookup)
+   - "annulations %d" in the status line (how many undo steps)
+   - more words we chose: connection = liaison, connect = relier, direction = sens, end of a span = bout, settings = paramètres
+
+## Russian
+
+1. **Terms:**
+
+   | English | Russian |
+   |---|---|
+   | waypoint | точка |
+   | span | отрезок |
+   | run | маршрут |
+   | junction / crossing | перекрёсток / пересечение |
+   | junction turn | поворот |
+   | lane | полоса |
+   | track | линия |
+   | siding | разъезд |
+   | field loop | контур поля |
+   | one-way / two-way | односторонняя / двусторонняя |
+   | reverse-way | задний ход |
+   | primary / secondary | основная / второстепенная |
+   | falloff | затухание |
+   | selection / picks | выделение / выбор |
+   | popup | меню |
+   | tool card | карточка инструмента |
+   | Ground (the tool) | опустить |
+   | Smooth / Straighten | сгладить / выпрямить |
+   | road runs | по дорогам |
+   | undo / redo | отменить / повторить |
+   | clear / build | очистить / построить |
+
+2. **Words we are not sure about:**
+   - "сгладить" for the junction card's *smooth* shape option. It shares its English key with the Smooth tool, so the card shows the verb where "плавная" is meant. Fixing it needs a code change.
+   - "габарит проезда" for the *swept path* of a vehicle
+   - "зазор склейки" for *combo gap*
+   - "своё поле" for *detect custom field*
+   - "выровнять" for *relax* (a Smooth mode). It is close to "выпрямить" (Straighten).
+   - "СЛЕДОВАНИЕ" for the *FOLLOW* header on the Move card
+   - "наоборот" for *other way*, "обратно" for *reverse / reversed*
+   - "второстепенная" for *secondary*: long for the narrow panel
+   - "не на земле" for *off the ground* (it means both floating and buried points)
+   - "Место закреплено" / "переносит закрепление" for a locked junction site: wordy
+   - "выделено: %d   отмен: %d   поставлено: %d" in the status line
+   - more words we chose: loop = петля, rotate = вращать, auto-hookup = автостыковка, pin the tool card = прикрепить, scope = охват, farm track = полевая дорога, fork = развилка, approach = подъезд
+
+## Still in English in every language
+
+- The road runs card and its settings rows, the spline card's "new" / "edit placed", and the "last loop: ..." line on the field loop card. The help quotes these in English.
+- The in-game test card (only in test builds).
+
 ## How to edit and save (in your browser, nothing to install)
 
-> **The translation branch is closed for now:** the draft shipped in 1.0.3.0. If you would like to help, leave a comment on [issue #16](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/16) and the maintainer will reopen `translation-pt-br` from the current release, then the steps below apply.
+> **The translation branches are closed for now.** If you would like to help, leave a comment on [issue #16](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/16) and say which language. The maintainer will open a branch for it from the current release (for example `translation-fr` or `translation-ru`), then the steps below apply.
 
 1. Accept the invitation to the repository (GitHub or your email).
-2. Open the file on the translation branch:
+2. Open your language's file on its translation branch, for example:
    <https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/blob/translation-pt-br/scripts/editor/locale/br.lua>
-3. Check that the branch name at the top left says **translation-pt-br**. Do not use `main`.
-4. Click the **pencil** icon (Edit this file) and change the Portuguese text.
+3. Check that the branch name at the top left is your translation branch. Do not use `main`.
+4. Click the **pencil** icon (Edit this file) and change the text.
 5. Click **Commit changes...**, write a short note (for example "fix junction words"), and confirm.
 
 You can save as often as you like, a few lines or many. Every save goes to the translation branch only, and nothing reaches the released mod until the maintainer merges it.
 
 If you are unsure about a word, leave a comment on [issue #16](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/16) and we will talk it through.
 
-To test in game, the Brazilian Portuguese game language is used automatically.
+To test in game, set the game to your language. The editor uses it automatically.

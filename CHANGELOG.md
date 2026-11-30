@@ -32,6 +32,14 @@
   lay. A link whose T would break routes nearby is taken back on its own.
 - Under Connect, and it comes and goes with the junction tool (BETA section of the settings dialog).
 
+### Languages
+
+- **French and Russian.** First drafts of the whole editor and its help, made with Claude's help and
+  waiting for native speakers to fix them (translations/README.md). The game's language picks them;
+  Canadian French uses the French. Newer text, like the field link card, still shows in English.
+- **Help text wraps by letters, not bytes**, so Russian lines are no longer cut at half width, and a cut
+  label never splits a letter in half.
+
 ### Help
 
 - **German and Portuguese help** caught up with the English help of 1.0.3.4.

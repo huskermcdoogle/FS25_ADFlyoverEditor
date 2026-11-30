@@ -6,20 +6,20 @@
      Every log line is matched against every step, so each step ticks on a line only it can see, and no
      step has a failLog.
 
-     2026-11-29: issue 34. The launch key is now put back inside each vehicle key rebuild (the way the
-     game keeps its own menu keys), instead of by the half-second check with two log lines each time.
-     After the round, grep log.txt for "launch key kept in the vehicle" (put back count should be 0)
-     and count "was gone from context" (at most 3 a session now). -->
-<testPlan title="Issue 34: launch key stays in the vehicle, quietly" build="@BUILD@">
+     FRENCH + RUSSIAN DRAFTS (2026-11-10, claude/fr-ru-translations-18ed9a). Any map, any save with
+     AutoDrive. The game's language is changed in its own settings and needs a restart; the editor logs
+     "editor texts: game language xx, shown in yy" once it loads. Switch the game back to English after. -->
+<testPlan title="French and Russian texts" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
-          hint="Load any save. This ticks by itself."/>
-    <test id="altFHelper" title="Alt+F opens and closes the editor with a helper driving"
-          hint="Get in a vehicle, start an AutoDrive or Courseplay helper, wait a minute. Alt+F opens; wait 30 s; Alt+F closes."/>
-    <test id="altV" title="Alt+V opens the editor in the vehicle"
-          hint="Still in the vehicle: press Alt+V, then Alt+V again to close."/>
-    <test id="keptQuiet" title="The key stayed without the check's help"
-          passLog="launch key kept in the vehicle through [1-9]%d* key rebuild%(s%); put back by the check 0 time"
-          hint="Get out of the vehicle. Ticks itself if the key never had to be put back."/>
-    <test id="altFFoot" title="Alt+F opens the editor on foot"
-          hint="On foot: press Alt+F, then Alt+F again to close."/>
+          hint="Load any save with AutoDrive. This ticks by itself."/>
+    <test id="frLoaded" title="French: the editor picks French"
+          passLog="editor texts: game language f[rc], shown in fr"
+          hint="Quit. Game settings: language French (Français). Restart, load the save. Ticks by itself."/>
+    <test id="frLook" title="French: panel, tool card and help fit"
+          hint="Open the editor. Pick Smooth (lisser), press / for help. Text fits its boxes, no odd marks. PASS if so."/>
+    <test id="ruLoaded" title="Russian: the editor picks Russian"
+          passLog="editor texts: game language ru, shown in ru"
+          hint="Quit. Game settings: language Russian. Restart, load the save. Ticks by itself."/>
+    <test id="ruLook" title="Russian: panel, tool card and help fit"
+          hint="Open the editor. Pick Smooth (сгладить), press / for help. Letters are Russian, not boxes, and fit. PASS if so."/>
 </testPlan>

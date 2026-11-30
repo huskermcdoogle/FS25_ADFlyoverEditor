@@ -108,6 +108,8 @@ P.EDITOR_FILES = {
     "scripts/editor/Help.lua",
     "scripts/editor/Locale.lua",
     "scripts/editor/locale/br.lua",
+    "scripts/editor/locale/fr.lua",
+    "scripts/editor/locale/ru.lua",
     "scripts/editor/SweptSim.lua",
     "scripts/editor/TestPanel.lua",
     "scripts/editor/FlyoverHud.lua",
@@ -206,6 +208,14 @@ local function sourceEditorFiles()
         end
         P.sourcedFiles[#P.sourcedFiles + 1] = relative
     end
+    -- Which language the editor's texts are in, so a test (and a player's log) shows it at a glance.
+    pcall(function()
+        local L = ADFlyoverLocale
+        local code = L.code()
+        local shown = (code == "en" or L.STRINGS[code] ~= nil) and code or "en (no translation)"
+        -- The editor's own prefix, so the in-game test card (TestPanel) sees the line.
+        Logging.info("[FlyoverEditor]: editor texts: game language %s, shown in %s", tostring(L.rawCode()), shown)
+    end)
     return true
 end
 
