@@ -6,10 +6,20 @@
      Every log line is matched against every step, so each step ticks on a line only it can see, and no
      step has a failLog.
 
-     2026-11-15: main now holds the field link tool (passed 5/5, build 764.2e5c990), the issue 33 flicker
-     fix and the Welker j6 fix (both passed 5/5, build 769.9f3c534). No open card; the next round writes
-     its own steps here. -->
-<testPlan title="No open tests" build="@BUILD@">
+     2026-11-29: issue 34. The launch key is now put back inside each vehicle key rebuild (the way the
+     game keeps its own menu keys), instead of by the half-second check with two log lines each time.
+     After the round, grep log.txt for "launch key kept in the vehicle" (put back count should be 0)
+     and count "was gone from context" (at most 3 a session now). -->
+<testPlan title="Issue 34: launch key stays in the vehicle, quietly" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
           hint="Load any save. This ticks by itself."/>
+    <test id="altFHelper" title="Alt+F opens and closes the editor with a helper driving"
+          hint="Get in a vehicle, start an AutoDrive or Courseplay helper, wait a minute. Alt+F opens; wait 30 s; Alt+F closes."/>
+    <test id="altV" title="Alt+V opens the editor in the vehicle"
+          hint="Still in the vehicle: press Alt+V, then Alt+V again to close."/>
+    <test id="keptQuiet" title="The key stayed without the check's help"
+          passLog="launch key kept in the vehicle through [1-9]%d* key rebuild%(s%); put back by the check 0 time"
+          hint="Get out of the vehicle. Ticks itself if the key never had to be put back."/>
+    <test id="altFFoot" title="Alt+F opens the editor on foot"
+          hint="On foot: press Alt+F, then Alt+F again to close."/>
 </testPlan>

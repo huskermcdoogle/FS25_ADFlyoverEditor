@@ -144,12 +144,139 @@ function L.isOurEventPresent()
     return found
 end
 
+--- Drop our three events (toggle, reset, settings) and register them again in the context the game
+--- is registering into right now. Returns ok, err for the toggle. No log lines: callers log.
+local function registerOurEvents()
+    -- Drop the previous registration before making a new one. If the context we left is later
+    -- returned to intact, a second registration there would fire twice per press.
+    if L.eventId ~= nil then
+        pcall(function() g_inputBinding:removeActionEvent(L.eventId) end)
+        L.eventId = nil
+    end
+
+    local ok, err = pcall(function()
+        local _, id = g_inputBinding:registerActionEvent(InputAction[L.ACTION], L, onAction,
+            false, true, false, true)
+        L.eventId = id
+    end)
+    if ok and L.eventId ~= nil then
+        L.everRegistered = true
+        -- The key does its job whether or not it is advertised; keeping it out of the help box
+        -- stops it cluttering every context for a key most people will press once a session.
+        pcall(function() g_inputBinding:setActionEventTextVisibility(L.eventId, false) end)
+    end
+
+    -- The reset key rides along. Guarded on InputAction[RESET_ACTION] so an install whose modDesc has
+    -- not been reloaded yet (the action needs a full restart) simply has no reset key, rather than
+    -- erroring and taking the toggle registration down with it.
+    if L.resetEventId ~= nil then
+        pcall(function() g_inputBinding:removeActionEvent(L.resetEventId) end)
+        L.resetEventId = nil
+    end
+    if InputAction[L.RESET_ACTION] ~= nil then
+        pcall(function()
+            local _, id = g_inputBinding:registerActionEvent(InputAction[L.RESET_ACTION], L, onResetAction,
+                false, true, false, true)
+            L.resetEventId = id
+            if id ~= nil then g_inputBinding:setActionEventTextVisibility(id, false) end
+        end)
+    end
+
+    -- Settings-dialog key, same registration and same nil-guard as the reset key.
+    if L.settingsEventId ~= nil then
+        pcall(function() g_inputBinding:removeActionEvent(L.settingsEventId) end)
+        L.settingsEventId = nil
+    end
+    if InputAction[L.SETTINGS_ACTION] ~= nil then
+        pcall(function()
+            local _, id = g_inputBinding:registerActionEvent(InputAction[L.SETTINGS_ACTION], L, onSettingsAction,
+                false, true, false, true)
+            L.settingsEventId = id
+            if id ~= nil then g_inputBinding:setActionEventTextVisibility(id, false) end
+        end)
+    end
+
+    return ok, err
+end
+
+local function vehicleContextName()
+    return (Vehicle ~= nil and Vehicle.INPUT_CONTEXT_NAME) or "VEHICLE"
+end
+
+--- ISSUE 34 (1.0.3.4): the game rebuilds the VEHICLE context's keys every time the vehicle you sit in
+--- asks for it (Vehicle:requestActionEventUpdate - a state change on the vehicle or its tools, and
+--- far more often with AutoDrive / Courseplay helpers working). Each rebuild wiped our key, and the
+--- half-second check below put it back with two log lines: thousands per session for one player.
+--- The game keeps its own global keys (menu, map...) alive the same way: Enterable:onRegisterActionEvents
+--- registers them again inside every rebuild. So ours is registered right there too, next to them,
+--- with no log line. The half-second check stays as a safety net.
+function L.onVehicleKeysRebuilt(vehicle)
+    if g_inputBinding == nil or InputAction == nil or InputAction[L.ACTION] == nil then
+        return
+    end
+    -- Only while the player is really in the vehicle's controls. Inside the editor (its own context)
+    -- or a menu, the one event we own lives there; moving it into VEHICLE would kill Alt+F where the
+    -- player is. update() brings it back to VEHICLE when that context returns.
+    local vctx = vehicleContextName()
+    if currentContextName() ~= vctx then
+        return
+    end
+    -- The same test the game uses before it registers its own global keys here.
+    local okEntered, entered = pcall(function()
+        return vehicle:getIsEntered() and vehicle:getIsActiveForInput(true, true)
+    end)
+    if not okEntered or not entered then
+        return
+    end
+    local ok = registerOurEvents()
+    if ok and L.eventId ~= nil then
+        L.registeredContext = vctx
+        L.rebuilds = (L.rebuilds or 0) + 1
+        L.reRegistered = 0
+    end
+end
+
+--- Hook Enterable:onRegisterActionEvents once. Specialization events are looked up by name on the
+--- class table at every raise (SpecializationUtil.raiseEvent: spec[eventName](object, ...)), so
+--- appending here reaches every vehicle, including ones loaded before us.
+function L.installRebuildHook()
+    if L.rebuildHookTried then
+        return
+    end
+    L.rebuildHookTried = true
+    if Enterable == nil or type(Enterable.onRegisterActionEvents) ~= "function" or Utils == nil
+        or Utils.appendedFunction == nil then
+        Logging.warning("[ADFlyoverEditor] could not hook the vehicle key rebuild; the launch key "
+            .. "falls back to the half-second check in vehicles.")
+        return
+    end
+    Enterable.onRegisterActionEvents = Utils.appendedFunction(Enterable.onRegisterActionEvents,
+        function(vehicle)
+            pcall(L.onVehicleKeysRebuilt, vehicle)
+        end)
+    L.rebuildHookInstalled = true
+end
+
+--- One line when leaving the vehicle's controls: how many key rebuilds the toggle rode through, and
+--- how often the half-second check still had to put it back (0 = the hook does the whole job).
+--- The first 3 a session always; after that only when the check had to step in.
+local function logVehicleSummary()
+    local rebuilds, putBack = L.rebuilds or 0, L.putBack or 0
+    L.summaries = (L.summaries or 0) + 1
+    if (rebuilds > 0 or putBack > 0) and (L.summaries <= 3 or putBack > 0) then
+        Logging.info("[FlyoverEditor]: launch key kept in the vehicle through %d key rebuild(s); "
+            .. "put back by the check %d time(s).", rebuilds, putBack)
+    end
+    L.rebuilds, L.putBack = 0, 0
+end
+
 --- Keep the toggle registered in whatever context is current. Called every frame; does real work
 --- only when the context has changed since last time.
 function L.update()
     if g_inputBinding == nil or InputAction == nil or InputAction[L.ACTION] == nil then
         return
     end
+    L.installRebuildHook()
 
     local context = currentContextName()
     if context == nil then
@@ -166,6 +293,8 @@ function L.update()
         -- 'VEHICLE' on getting in, yet a minute later the vehicle's events held no AD_FLYOVER_TOGGLE and
         -- Alt+F / Alt+V did nothing until the next context change. Something rebuilds the context's
         -- events under us. So twice a second, check ours is still there and register again if not.
+        -- Since issue 34 the rebuild hook above puts it back inside each rebuild, so this check
+        -- should find it there; it stays as a safety net for whatever else drops it.
         local t = nowMs()
         if t - (L.lastCheckMs or -math.huge) < 500 then
             return
@@ -184,64 +313,39 @@ function L.update()
         if L.reRegistered > 5 then
             return
         end
-        Logging.info("[ADFlyoverEditor] %s was gone from context '%s' - registering it again.",
-            L.ACTION, tostring(context))
+        -- Logged the first 3 times a session only (issue 34: one player had 2,333 of these). The
+        -- count goes in the summary line when the player leaves the vehicle.
+        L.putBack = (L.putBack or 0) + 1
+        L.putBackLogged = (L.putBackLogged or 0) + 1
+        if L.putBackLogged <= 3 then
+            Logging.info("[ADFlyoverEditor] %s was gone from context '%s' - registering it again%s.",
+                L.ACTION, tostring(context),
+                L.putBackLogged == 3 and " (not logged again this session)" or "")
+        end
+        L.silentPutBack = true
         L.registeredContext = nil
         L.keepRetryCount = true
     end
 
-    -- Drop the previous registration before making a new one. If the context we left is later
-    -- returned to intact, a second registration there would fire twice per press.
-    if L.eventId ~= nil then
-        pcall(function() g_inputBinding:removeActionEvent(L.eventId) end)
-        L.eventId = nil
+    if L.registeredContext == vehicleContextName() and context ~= L.registeredContext then
+        logVehicleSummary()
     end
 
-    local ok, err = pcall(function()
-        local _, id = g_inputBinding:registerActionEvent(InputAction[L.ACTION], L, onAction,
-            false, true, false, true)
-        L.eventId = id
-    end)
-
-    -- The reset key rides the same context change. Guarded on InputAction[RESET_ACTION] so an install
-    -- whose modDesc has not been reloaded yet (the action needs a full restart) simply has no reset
-    -- key, rather than erroring and taking the toggle registration down with it.
-    if L.resetEventId ~= nil then
-        pcall(function() g_inputBinding:removeActionEvent(L.resetEventId) end)
-        L.resetEventId = nil
-    end
-    if InputAction[L.RESET_ACTION] ~= nil then
-        pcall(function()
-            local _, id = g_inputBinding:registerActionEvent(InputAction[L.RESET_ACTION], L, onResetAction,
-                false, true, false, true)
-            L.resetEventId = id
-            if id ~= nil then g_inputBinding:setActionEventTextVisibility(id, false) end
-        end)
-    end
-
-    -- Settings-dialog key, same context-following registration and same nil-guard as the reset key.
-    if L.settingsEventId ~= nil then
-        pcall(function() g_inputBinding:removeActionEvent(L.settingsEventId) end)
-        L.settingsEventId = nil
-    end
-    if InputAction[L.SETTINGS_ACTION] ~= nil then
-        pcall(function()
-            local _, id = g_inputBinding:registerActionEvent(InputAction[L.SETTINGS_ACTION], L, onSettingsAction,
-                false, true, false, true)
-            L.settingsEventId = id
-            if id ~= nil then g_inputBinding:setActionEventTextVisibility(id, false) end
-        end)
-    end
+    local ok, err = registerOurEvents()
 
     L.registeredContext = context
     if not L.keepRetryCount then L.reRegistered = 0 end
     L.keepRetryCount = nil
+    local silent = L.silentPutBack
+    L.silentPutBack = nil
     if ok and L.eventId ~= nil then
-        L.everRegistered = true
-        -- The key does its job whether or not it is advertised; keeping it out of the help box
-        -- stops it cluttering every context for a key most people will press once a session.
-        pcall(function() g_inputBinding:setActionEventTextVisibility(L.eventId, false) end)
-        Logging.info("[ADFlyoverEditor] %s registered in context '%s'.", L.ACTION, tostring(context))
+        -- Once per context name a session: menus and text boxes come and go all the time, and the
+        -- line says nothing new the second time.
+        L.loggedContexts = L.loggedContexts or {}
+        if not silent and not L.loggedContexts[context] then
+            L.loggedContexts[context] = true
+            Logging.info("[ADFlyoverEditor] %s registered in context '%s'.", L.ACTION, tostring(context))
+        end
     else
         Logging.warning("[ADFlyoverEditor] %s could not be registered in context '%s'%s.",
             L.ACTION, tostring(context), err ~= nil and (": " .. tostring(err)) or "")
