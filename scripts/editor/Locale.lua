@@ -8,13 +8,18 @@ loaded this way is not something to bet the UI on. So the strings live here, in 
 g_languageShort, with English as the identity fallback. The three INPUT-ACTION names still go through
 the engine's own l10n in modDesc (the one place it is reliable), which is why they are not here.
 
-Scope (chosen with the user): the persistent UI chrome - panel and dialog labels, tool names, toggle
-options, section headers - plus each tool's one-line SUMMARY. The longer WHAT / HOW / CONTROLS help
-prose and the contextual NEXT-step guidance stay English for now.
+Scope: panel and dialog labels, tool names, toggle options, section headers, card hints, NEXT lines,
+messages, each tool's one-line SUMMARY and the full WHAT / HOW / CONTROLS help.
 
-Adding a language: add a table under STRINGS (and SUMMARIES) keyed by its two-letter code. Any key with
-no entry falls back to English - the key itself for STRINGS, the bundled English lines for SUMMARIES -
-so a partial translation is safe and simply shows English wherever it is missing.
+German lives in this file. Other languages are one file each under scripts/editor/locale/ (br, fr, ru),
+listed in Prelude's EDITOR_FILES after this one. Adding a language: copy one of those files, keep the
+keys, change the values, add it to EDITOR_FILES. Any key with no entry falls back to English - the key
+itself for STRINGS, the bundled English lines for SUMMARIES / HELP - so a partial translation is safe
+and simply shows English wherever it is missing. tools/locale_coverage.lua lists what each one lacks.
+
+All texts are UTF-8. Lua's # and string.sub count BYTES and string.upper only knows ASCII, so wrapping
+here counts characters (ulen), the HUD cuts text only between whole characters, and upper-case titles
+are written already upper-cased in each language.
 ]]
 
 ADFlyoverLocale = {}
@@ -23,7 +28,15 @@ local L = ADFlyoverLocale
 --- The active two-letter language code ("en", "de", ...). FS exposes it as g_languageShort; a couple of
 --- other spellings are tried under pcall in case a build differs, then English as the safe default -
 --- every string has an English form, so a missed detection only costs the translation, never a crash.
+-- Game languages that share another language's texts: Canadian French reads the French ones.
+local ALIAS = { fc = "fr" }
+
 function L.code()
+    local c = L.rawCode()
+    return ALIAS[c] or c
+end
+
+function L.rawCode()
     if type(g_languageShort) == "string" and #g_languageShort >= 2 then
         return string.lower(string.sub(g_languageShort, 1, 2))
     end
@@ -927,14 +940,23 @@ function L.t(s)
     return s
 end
 
--- Greedy word-wrap to at most maxChars per line. Byte length, so an umlaut counts a little long and
--- wraps a touch early - safe against overflowing the panel rather than the reverse.
+-- Length in characters, not bytes. The texts are UTF-8: an umlaut or an accent is 2 bytes and every
+-- Cyrillic letter is 2 bytes, so a byte count wrapped Russian at about half the panel width. Counts
+-- every byte that does not continue a multi-byte character (continuation bytes are 0x80-0xBF).
+local function ulen(s)
+    local _, n = string.gsub(s, "[^\128-\191]", "")
+    return n
+end
+L.ulen = ulen
+
+-- Greedy word-wrap to at most maxChars characters per line. The HUD also shrinks a drawn help line
+-- that still comes out wider than its panel (fitToWidth), so a language with wide letters cannot spill.
 local function wrapText(s, maxChars)
     local out, line = {}, ""
     for word in string.gmatch(s, "%S+") do
         if line == "" then
             line = word
-        elseif #line + 1 + #word <= maxChars then
+        elseif ulen(line) + 1 + ulen(word) <= maxChars then
             line = line .. " " .. word
         else
             out[#out + 1] = line
@@ -968,7 +990,7 @@ function L.summaryLines(toolKey, englishLines, maxChars)
 end
 
 -- Word-wrap with a first-line prefix and a continuation prefix, for bullets ("- " / "  ") and hanging
--- indents ("" / "  "). Byte length, so umlauts wrap a touch early - safe against overflow.
+-- indents ("" / "  "). Character length (ulen), like wrapText.
 local function wrapPrefixed(s, maxChars, firstPrefix, contPrefix)
     firstPrefix = firstPrefix or ""
     contPrefix = contPrefix or ""
@@ -976,7 +998,7 @@ local function wrapPrefixed(s, maxChars, firstPrefix, contPrefix)
     for word in string.gmatch(s, "%S+") do
         if line == nil then
             line = firstPrefix .. word
-        elseif #line + 1 + #word <= maxChars then
+        elseif ulen(line) + 1 + ulen(word) <= maxChars then
             line = line .. " " .. word
         else
             out[#out + 1] = line

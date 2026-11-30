@@ -2,7 +2,7 @@
 -- Per-tool help for the in-game contextual help and the browsable manual.
 
 ADFlyoverHelp = {}
-ADFlyoverHelp.ORDER = { "select", "draw", "spline", "field loop", "parallel", "siding", "road runs", "move", "smooth", "straighten", "divide", "ground", "convert", "merge", "junction", "name", "delete" }
+ADFlyoverHelp.ORDER = { "select", "draw", "spline", "field loop", "parallel", "siding", "road runs", "move", "smooth", "straighten", "divide", "ground", "convert", "merge", "junction", "field link", "name", "delete" }
 ADFlyoverHelp.tools = {}
 local T = ADFlyoverHelp.tools
 
@@ -761,6 +761,50 @@ T["junction"] = {
     "  fit.",
     "advanced: the radii and checks behind the",
     "  build; closed by default.",
+  },
+}
+
+T["field link"] = {
+  name = "Field link (beta)",
+  group = "CONNECT",
+  summary = {
+    "Join a field loop to the road with the mod's",
+    "own connection.",
+  },
+  what = {
+    "Field link joins an AutoDrive field loop to",
+    "the main road, so trucks going into and out of",
+    "a field take turns with road traffic. It lays",
+    "one two-way link square to the road, an even Y",
+    "onto the loop (45 degrees each way, so trucks",
+    "can turn either way onto it) and the junction",
+    "tool's farm-road T where the link meets the",
+    "road. The loop must run 9 to 50 m from the",
+    "road's near lane, no more than 20 degrees off",
+    "its line, and the road there must be two one-",
+    "way lanes. It comes and goes with the junction",
+    "tool (BETA section of the settings dialog).",
+  },
+  how = {
+    "- One link: point at the field loop. The link",
+    "  shows, square across to the road, and the card",
+    "  says how far the road is and whether it fits.",
+    "- Left-click lays the link, its Y and the T. One",
+    "  undo takes it all back.",
+    "- Auto: left-click a field loop. Links are",
+    "  planned round it so that no spot on the loop",
+    "  is more than the longest drive from one.",
+    "  Untick any you don't want, then press lay.",
+    "- Right-click drops an auto plan.",
+  },
+  controls = {
+    "mode: one link, or auto (plan a whole loop).",
+    "from junctions: how far a new T keeps from any",
+    "  other junction.",
+    "longest drive: auto: the most a truck should",
+    "  drive along the loop to reach a link.",
+    "links apart: auto: how far apart the links'",
+    "  T's are along the road.",
   },
 }
 

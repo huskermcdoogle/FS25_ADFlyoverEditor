@@ -18,7 +18,7 @@ Single player only.
 ]]>
 		</en>
 	</description>
-	<version>1.0.3.4</version>
+	<version>1.0.3.5</version>
 	<multiplayer supported="false" />
 	<iconFilename>modIcon.dds</iconFilename>
 	<actions>
@@ -43,16 +43,25 @@ Single player only.
 			<en>AutoDrive Flyover: open / close editor</en>
 			<de>AutoDrive Flyover: Editor öffnen / schließen</de>
 			<br>AutoDrive Flyover: abrir / fechar o editor</br>
+			<fr>AutoDrive Flyover: ouvrir / fermer l'éditeur</fr>
+			<fc>AutoDrive Flyover: ouvrir / fermer l'éditeur</fc>
+			<ru>AutoDrive Flyover: открыть / закрыть редактор</ru>
 		</text>
 		<text name="input_AD_FLYOVER_RESET_THEME">
 			<en>AutoDrive Flyover: reset editor colours and scale</en>
 			<de>AutoDrive Flyover: Editor-Farben und -Größe zurücksetzen</de>
 			<br>AutoDrive Flyover: redefinir cores e tamanho do editor</br>
+			<fr>AutoDrive Flyover: réinitialiser les couleurs et la taille de l'éditeur</fr>
+			<fc>AutoDrive Flyover: réinitialiser les couleurs et la taille de l'éditeur</fc>
+			<ru>AutoDrive Flyover: сбросить цвета и размер редактора</ru>
 		</text>
 		<text name="input_AD_FLYOVER_SETTINGS">
 			<en>AutoDrive Flyover: open the settings dialog</en>
 			<de>AutoDrive Flyover: Einstellungen öffnen</de>
 			<br>AutoDrive Flyover: abrir a janela de configurações</br>
+			<fr>AutoDrive Flyover: ouvrir les réglages</fr>
+			<fc>AutoDrive Flyover: ouvrir les réglages</fc>
+			<ru>AutoDrive Flyover: открыть настройки</ru>
 		</text>
 	</l10n>
 	<extraSourceFiles>

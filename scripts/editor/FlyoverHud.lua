@@ -108,7 +108,11 @@ function ADFlyoverHud:fitToWidth(text, fontSize, maxW)
     size = floorSize
     local cut = text
     while #cut > 1 and self:measure(size, cut .. "...") > maxW do
-        cut = cut:sub(1, #cut - 1)
+        -- Drop one whole UTF-8 character: step back over continuation bytes (0x80-0xBF) to the
+        -- byte that starts it, so an accent or a Cyrillic letter is never cut in half.
+        local i = #cut
+        while i > 1 and string.byte(cut, i) >= 128 and string.byte(cut, i) < 192 do i = i - 1 end
+        cut = cut:sub(1, i - 1)
     end
     return cut .. "...", size
 end
@@ -335,7 +339,11 @@ function ADFlyoverHud:fitToWidth(text, fontSize, maxW)
     size = floorSize
     local cut = text
     while #cut > 1 and self:measure(size, cut .. "...") > maxW do
-        cut = cut:sub(1, #cut - 1)
+        -- Drop one whole UTF-8 character: step back over continuation bytes (0x80-0xBF) to the
+        -- byte that starts it, so an accent or a Cyrillic letter is never cut in half.
+        local i = #cut
+        while i > 1 and string.byte(cut, i) >= 128 and string.byte(cut, i) < 192 do i = i - 1 end
+        cut = cut:sub(1, i - 1)
     end
     return cut .. "...", size
 end
@@ -485,7 +493,8 @@ function ADFlyoverHud:buildRows(editor)
         { "CREATE", { T.DRAW, T.SPLINE, T.FIELDLOOP, T.PARALLEL, T.SIDING, T.ROADRUNS } },
         { "SHAPE", { T.MOVE, T.SMOOTH, T.STRAIGHTEN, T.DIVIDE, T.GROUND } },
         -- the junction tool is a beta (settings dialog: BETA - junction tool); off, it has no button
-        { "CONNECT", ADFlyoverSettings.get("junctionBeta") and { T.CONVERT, T.MERGE, T.JUNCTION } or { T.CONVERT, T.MERGE } },
+        -- the field link tool lays the junction tool's farm-road T, so it comes and goes with it (2026-11-15)
+        { "CONNECT", ADFlyoverSettings.get("junctionBeta") and { T.CONVERT, T.MERGE, T.JUNCTION, T.FIELDLINK } or { T.CONVERT, T.MERGE } },
         { "UTILITY", { T.NAME, T.DELETE } },
     }
     -- Atlas cell per tool (row-major in tool_icons.dds, see renderIcon), independent of grouping/order.
@@ -493,13 +502,14 @@ function ADFlyoverHud:buildRows(editor)
         [T.NONE] = 0, [T.DRAW] = 1, [T.SPLINE] = 2, [T.FIELDLOOP] = 3,
         [T.PARALLEL] = 4, [T.SIDING] = 5, [T.MOVE] = 6, [T.SMOOTH] = 7,
         [T.STRAIGHTEN] = 8, [T.DIVIDE] = 9, [T.CONVERT] = 10, [T.MERGE] = 11,
-        [T.NAME] = 12, [T.DELETE] = 13, [T.GROUND] = 14, [T.ROADRUNS] = 16, [T.JUNCTION] = 17,
+        [T.NAME] = 12, [T.DELETE] = 13, [T.GROUND] = 14, [T.ROADRUNS] = 16, [T.JUNCTION] = 17, [T.FIELDLINK] = 18,
     }
     for _, grp in ipairs(GROUPS) do
         add("section", grp[1])
         for _, id in ipairs(grp[2]) do
             local name = (id == T.NONE) and "select" or editor.TOOL_NAMES[id]
             if id == T.JUNCTION then name = "junction BETA" end
+            if id == T.FIELDLINK then name = "field link BETA" end
             add("tool", name, editor:toolKeyLabel(id), editor.tool == id, function() editor:setTool(id) end)
             rows[#rows].iconCell = ICON_CELL[id]
         end
@@ -847,6 +857,9 @@ function ADFlyoverHud:buildRows(editor)
     elseif editor.tool == editor.TOOL.ROADRUNS then
         -- RoadRunsTool.lua builds its own rows from the same kit
         editor:roadRunsCard({ tgl = tgl, seg = seg, segFlip = segFlip, btn = btn, add = add, numberAfter = numberAfter })
+    elseif editor.tool == editor.TOOL.FIELDLINK then
+        -- FieldLinkTool.lua builds its own rows from the same kit
+        editor:fieldLinkCard({ tgl = tgl, seg = seg, segFlip = segFlip, btn = btn, add = add, numberAfter = numberAfter })
     elseif editor.tool == editor.TOOL.FIELDLOOP then
         segFlip("priority", "primary", "secondary", editor.fieldLoopSubPrio, function() editor:toggleFieldLoopPriority() end)
         segCycle("track", editor.FIELD_LOOP_DIR_NAMES, nil, editor.fieldLoopDirection,
@@ -1832,7 +1845,9 @@ function ADFlyoverHud:drawPanels(editor)
         elseif row.kind == "status" then
             labelRole(textX, textY, fontSize * 0.9, row.text, "mutedText")
         elseif row.kind == "hint" then
-            labelRole(textX, textY, fontSize * 0.92, row.text, "hintText")
+            -- NEXT lines are wrapped by character count; shrink one that still overruns the card.
+            local t, s = self:fitToWidth(row.text, fontSize * 0.92, x + width - textX - self.padding)
+            labelRole(textX, textY, s, t, "hintText")
         elseif row.kind == "swatch" then
             -- A colour chip of the edited role plus its hex, so you can see the exact colour you are
             -- tuning even when the role only shows up in a small corner of the panel.
@@ -2677,7 +2692,9 @@ function ADFlyoverHud:drawContextMenu(editor)
                     -- A translucent red wash on hover keeps the "this deletes" cue without a dedicated role.
                     fillRole(self.borderOverlay, cx - be, cy - be, cw + be * 2, ch + be * 2, "danger", hovered and 0.9 or 0.45)
                     fillRole(self.rowOverlay, cx, cy, cw, ch, hovered and "danger" or "toolBg", hovered and 0.30 or 0.9)
-                    labelRole(cx + cw * 0.5, textY, fontSize, item.text, "danger", 1, RenderText.ALIGN_CENTER)
+                    -- Translated labels can run longer than a half-width button: shrink to fit.
+                    local t, s = self:fitToWidth(item.text, fontSize, cw - pad * 2)
+                    labelRole(cx + cw * 0.5, textY + (fontSize - s) * 0.5, s, t, "danger", 1, RenderText.ALIGN_CENTER)
                 else
                     -- mbtn / mfull: a plated, bordered button like the toolbar's, icon on the left when
                     -- the action is a tool, label centred otherwise.
@@ -2688,9 +2705,11 @@ function ADFlyoverHud:drawContextMenu(editor)
                         local iw = ih / aspect
                         local tr, tg, tb = ADFlyoverTheme:rgb("bodyText")
                         self:renderIcon(item.iconCell, cx + pad * 1.2, cy + (ch - ih) * 0.5, iw, ih, tr, tg, tb, 1)
-                        labelRole(cx + cw * 0.5 + iw * 0.5, textY, fontSize, item.text, "bodyText", 1, RenderText.ALIGN_CENTER)
+                        local t, s = self:fitToWidth(item.text, fontSize, cw - iw - pad * 3)
+                        labelRole(cx + cw * 0.5 + iw * 0.5, textY + (fontSize - s) * 0.5, s, t, "bodyText", 1, RenderText.ALIGN_CENTER)
                     else
-                        labelRole(cx + cw * 0.5, textY, fontSize, item.text, "bodyText", 1, RenderText.ALIGN_CENTER)
+                        local t, s = self:fitToWidth(item.text, fontSize, cw - pad * 2)
+                        labelRole(cx + cw * 0.5, textY + (fontSize - s) * 0.5, s, t, "bodyText", 1, RenderText.ALIGN_CENTER)
                     end
                 end
             end
@@ -3122,12 +3141,17 @@ function ADFlyoverHud:drawHelp(editor)
         local lineBottomY = lineTopY - ih
         if lineBottomY >= viewBottom - 0.0002 and lineTopY <= viewTop + 0.0002 then
             local ty = lineBottomY + (ih - fontSize) * 0.5
+            -- Translated lines are wrapped by character count; a language with wider letters
+            -- (Cyrillic) can still come out a little wide, so shrink any line that would overrun.
+            local textW = W - pad * 3.5
             if l.kind == "summary" then
-                labelRole(x + pad * 1.5, ty, fontSize, l.text, "bodyText")
+                local t, s = self:fitToWidth(l.text, fontSize, textW)
+                labelRole(x + pad * 1.5, ty, s, t, "bodyText")
             elseif l.kind == "section" then
                 labelRole(x + pad * 1.5, ty, fontSize * 0.82, l.text, "sectionText")
             elseif l.kind == "body" then
-                labelRole(x + pad * 1.5, ty, fontSize * 0.92, l.text, "mutedText")
+                local t, s = self:fitToWidth(l.text, fontSize * 0.92, textW)
+                labelRole(x + pad * 1.5, ty, s, t, "mutedText")
             end
         end
         cursor = cursor + ih
@@ -3280,12 +3304,15 @@ function ADFlyoverHud:drawManual(editor)
         local lineBottomY = lineTopY - ih
         if lineBottomY >= viewBottom - 0.0002 and lineTopY <= viewTop + 0.0002 then
             local ty = lineBottomY + (ih - fontSize) * 0.5
+            local textW = W - pad * 4.5   -- shrink a line that would overrun (see the help panel)
             if l.kind == "summary" then
-                labelRole(x + pad * 2, ty, fontSize, l.text, "bodyText")
+                local t, s = self:fitToWidth(l.text, fontSize, textW)
+                labelRole(x + pad * 2, ty, s, t, "bodyText")
             elseif l.kind == "section" then
                 labelRole(x + pad * 2, ty, fontSize * 0.82, l.text, "sectionText")
             elseif l.kind == "body" then
-                labelRole(x + pad * 2, ty, fontSize * 0.92, l.text, "mutedText")
+                local t, s = self:fitToWidth(l.text, fontSize * 0.92, textW)
+                labelRole(x + pad * 2, ty, s, t, "mutedText")
             end
         end
         cursor = cursor + ih

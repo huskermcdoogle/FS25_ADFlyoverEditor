@@ -283,6 +283,9 @@ function ADFlyoverEditor:drawNetwork()
     if self.tool == self.TOOL.ROADRUNS then
         self:drawRoadRuns(lw)
     end
+    if self.tool == self.TOOL.FIELDLINK then
+        self:drawFieldLink(lw)
+    end
 
     if self.tool == self.TOOL.PARALLEL and self.offsetPreview ~= nil then
         for i = 1, #self.offsetPreview do

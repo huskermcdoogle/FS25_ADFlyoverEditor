@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.0.3.5 — Steady network, field links
+
+### Camera and screen
+
+- **The network no longer flickers in the editor** (issue #33). It was redrawn round the mouse cursor on
+  every frame, so moving the mouse made lines and arrows pop on and off, worst when zoomed out. Now it is
+  drawn round the middle of the view, reaches further when you zoom out (up to 300 m), and only moves
+  after the camera has moved a fair way. Console command `FlyoverArrowTest` switches the old way back on
+  for a side-by-side look.
+- **The editor shows AutoDrive's points** (the balls) even when AutoDrive's own editor is off.
+
+### Keys
+
+- **Alt+F no longer drops out of the vehicle's keys** (issue #34). With AutoDrive or Courseplay helpers
+  working, the game rebuilds a vehicle's key list often, and each rebuild threw out the editor's key. The
+  editor put it back twice a second and wrote two log lines each time, thousands per session. Now the
+  key is added inside the game's own rebuild, so it stays and nothing is logged.
+
+### Junction tool (beta)
+
+- **A road passing by no longer stops the mod's T.** A field loop or other road running alongside, but not
+  joining, no longer counts as more roads, so the T is laid instead of turn-by-turn pieces.
+
+### Field link (beta, new)
+
+- **Joins an AutoDrive field loop to the main road**, so trucks going into and out of a field take turns
+  with road traffic. It lays one two-way link square to the road, an even Y onto the loop and the
+  junction tool's farm-road T where the link meets the road. One undo takes it all back.
+- **Auto** plans links round a whole loop by the longest drive along it. Untick any you don't want, then
+  lay. A link whose T would break routes nearby is taken back on its own.
+- Under Connect, and it comes and goes with the junction tool (BETA section of the settings dialog).
+
+### Languages
+
+- **French and Russian.** First drafts of the whole editor and its help, made with Claude's help and
+  waiting for native speakers to fix them (translations/README.md). The game's language picks them;
+  Canadian French uses the French. Newer text, like the field link card, still shows in English.
+- **Help text wraps by letters, not bytes**, so Russian lines are no longer cut at half width, and a cut
+  label never splits a letter in half.
+
+### Help
+
+- **German and Portuguese help** caught up with the English help of 1.0.3.4.
+
 ## 1.0.3.4 — Inside sheds, floors, span picks on loops
 
 ### Camera and screen

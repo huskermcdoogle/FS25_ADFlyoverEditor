@@ -178,6 +178,7 @@ function ADFlyoverEditor:toolHasPendingStart()
     elseif t == self.TOOL.DRAW then return self.lastWaypointId ~= nil
     elseif t == self.TOOL.JUNCTION then return self.junctionArmed ~= nil
     elseif t == self.TOOL.ROADRUNS then return self.roadRuns ~= nil and #self.roadRuns.picks > 0
+    elseif t == self.TOOL.FIELDLINK then return self.fieldLinkAuto ~= nil
     end
     return false
 end
@@ -540,6 +541,8 @@ function ADFlyoverEditor:onLeftRelease()
         self:junctionClick()
     elseif self.tool == self.TOOL.ROADRUNS then
         self:roadRunsClick()
+    elseif self.tool == self.TOOL.FIELDLINK then
+        self:fieldLinkClick()
     elseif self.tool == self.TOOL.NONE then
         self:selectClick()
     end
@@ -632,6 +635,11 @@ function ADFlyoverEditor:stopCurrentAction()
     elseif tool == self.TOOL.ROADRUNS then
         -- road runs (RoadRunsTool.lua): right-click builds what is picked
         if self:roadRunsStop() then
+            return true
+        end
+    elseif tool == self.TOOL.FIELDLINK then
+        -- field link (FieldLinkTool.lua): right-click drops an auto plan
+        if self:fieldLinkStop() then
             return true
         end
     elseif tool == self.TOOL.MOVE then

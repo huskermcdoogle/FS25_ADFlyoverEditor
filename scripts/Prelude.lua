@@ -108,6 +108,8 @@ P.EDITOR_FILES = {
     "scripts/editor/Help.lua",
     "scripts/editor/Locale.lua",
     "scripts/editor/locale/br.lua",
+    "scripts/editor/locale/fr.lua",
+    "scripts/editor/locale/ru.lua",
     "scripts/editor/SweptSim.lua",
     "scripts/editor/TestPanel.lua",
     "scripts/editor/FlyoverHud.lua",
@@ -144,6 +146,7 @@ P.EDITOR_FILES = {
     "scripts/editor/tools/FieldLoop.lua",
     "scripts/editor/tools/Spline.lua",   -- the multi-point spline (road runs branch, re-homed at the 1.0.3.0 merge)
     "scripts/editor/RoadRunsTool.lua",   -- adds the road runs tool to ADFlyoverEditor, so after it
+    "scripts/editor/FieldLinkTool.lua",  -- the field link tool (docs/field-link-tool.md): uses the junction place code
 }
 
 P.state = "waiting" -- waiting | armed | gave-up | disabled
@@ -205,6 +208,14 @@ local function sourceEditorFiles()
         end
         P.sourcedFiles[#P.sourcedFiles + 1] = relative
     end
+    -- Which language the editor's texts are in, so a test (and a player's log) shows it at a glance.
+    pcall(function()
+        local L = ADFlyoverLocale
+        local code = L.code()
+        local shown = (code == "en" or L.STRINGS[code] ~= nil) and code or "en (no translation)"
+        -- The editor's own prefix, so the in-game test card (TestPanel) sees the line.
+        Logging.info("[FlyoverEditor]: editor texts: game language %s, shown in %s", tostring(L.rawCode()), shown)
+    end)
     return true
 end
 
@@ -406,6 +417,20 @@ function P:consoleSelfLinks(arg)
         return string.format("%d point(s) were wired to themselves; %d unwired. Positions are in the log. Save to keep this.", found, fixed)
     end
     return string.format("%d point(s) are wired to themselves. Positions are in the log. Nothing changed - run 'FlyoverSelfLinks apply' to unwire them.", found)
+end
+
+--- Issue #33 A/B test: switch the network list back to the old every-frame rebuild (the arrows
+--- flickered with it) and back again. Proxy.lua X.RANGE_STEP says why.
+function P:consoleArrowTest()
+    if ADFlyoverProxy == nil then
+        return "Proxy.lua did not source."
+    end
+    ADFlyoverProxy.rangeEveryFrame = not ADFlyoverProxy.rangeEveryFrame
+    Logging.info("[FlyoverEditor]: arrow test - network list now %s",
+        ADFlyoverProxy.rangeEveryFrame and "rebuilt EVERY frame (old 1.0.3.4 way)" or "rebuilt only when needed (the fix)")
+    return ADFlyoverProxy.rangeEveryFrame
+        and "OLD way on: the network list is rebuilt every frame, as in 1.0.3.4. Type FlyoverArrowTest again for the fix."
+        or "Fix on: the network list is rebuilt only when needed."
 end
 
 function P:consoleRoadSplines()
@@ -971,6 +996,7 @@ addConsoleCommand("FlyoverSweptShow", "Swept path: toggle the world overlay", "c
 addConsoleCommand("FlyoverSweptClear", "Swept path: discard the current run", "consoleSweptClear", P)
 
 addConsoleCommand("FlyoverRoadSplines", "Save the map's traffic splines (its own road centre-lines) to the savegame folder for the junction harness", "consoleRoadSplines", P)
+addConsoleCommand("FlyoverArrowTest", "Issue 33: switch the old every-frame network rebuild (flickering arrows) on or off", "consoleArrowTest", P)
 addConsoleCommand("FlyoverSelfLinks", "Report points wired to themselves; pass apply to unwire them", "consoleSelfLinks", P)
 addConsoleCommand("FlyoverEditor", "Toggle the flyover editor (also Left Alt + F, or the button on AutoDrive's HUD)", "consoleEditor", P)
 addConsoleCommand("FlyoverResetInput", "Recover stranded movement keys", "consoleResetInput", P)
