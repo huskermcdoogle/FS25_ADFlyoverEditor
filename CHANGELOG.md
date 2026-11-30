@@ -11,6 +11,13 @@
   for a side-by-side look.
 - **The editor shows AutoDrive's points** (the balls) even when AutoDrive's own editor is off.
 
+### Keys
+
+- **Alt+F no longer drops out of the vehicle's keys** (issue #34). With AutoDrive or Courseplay helpers
+  working, the game rebuilds a vehicle's key list often, and each rebuild threw out the editor's key. The
+  editor put it back twice a second and wrote two log lines each time, thousands per session. Now the
+  key is added inside the game's own rebuild, so it stays and nothing is logged.
+
 ### Junction tool (beta)
 
 - **A road passing by no longer stops the mod's T.** A field loop or other road running alongside, but not
