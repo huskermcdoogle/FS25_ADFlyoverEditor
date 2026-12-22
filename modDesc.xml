@@ -46,6 +46,7 @@ Single player only.
 			<fr>AutoDrive Flyover: ouvrir / fermer l'éditeur</fr>
 			<fc>AutoDrive Flyover: ouvrir / fermer l'éditeur</fc>
 			<ru>AutoDrive Flyover: открыть / закрыть редактор</ru>
+			<uk>AutoDrive Flyover: відкрити / закрити редактор</uk>
 		</text>
 		<text name="input_AD_FLYOVER_RESET_THEME">
 			<en>AutoDrive Flyover: reset editor colours and scale</en>
@@ -54,6 +55,7 @@ Single player only.
 			<fr>AutoDrive Flyover: réinitialiser les couleurs et la taille de l'éditeur</fr>
 			<fc>AutoDrive Flyover: réinitialiser les couleurs et la taille de l'éditeur</fc>
 			<ru>AutoDrive Flyover: сбросить цвета и размер редактора</ru>
+			<uk>AutoDrive Flyover: скинути кольори й розмір редактора</uk>
 		</text>
 		<text name="input_AD_FLYOVER_SETTINGS">
 			<en>AutoDrive Flyover: open the settings dialog</en>
@@ -62,6 +64,7 @@ Single player only.
 			<fr>AutoDrive Flyover: ouvrir les réglages</fr>
 			<fc>AutoDrive Flyover: ouvrir les réglages</fc>
 			<ru>AutoDrive Flyover: открыть настройки</ru>
+			<uk>AutoDrive Flyover: відкрити налаштування</uk>
 		</text>
 	</l10n>
 	<extraSourceFiles>

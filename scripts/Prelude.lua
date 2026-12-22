@@ -110,6 +110,7 @@ P.EDITOR_FILES = {
     "scripts/editor/locale/br.lua",
     "scripts/editor/locale/fr.lua",
     "scripts/editor/locale/ru.lua",
+    "scripts/editor/locale/uk.lua",
     "scripts/editor/SweptSim.lua",
     "scripts/editor/TestPanel.lua",
     "scripts/editor/FlyoverHud.lua",

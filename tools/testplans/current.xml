@@ -6,20 +6,21 @@
      Every log line is matched against every step, so each step ticks on a line only it can see, and no
      step has a failLog.
 
-     FRENCH + RUSSIAN DRAFTS (2026-11-10, claude/fr-ru-translations-18ed9a). Any map, any save with
-     AutoDrive. The game's language is changed in its own settings and needs a restart; the editor logs
-     "editor texts: game language xx, shown in yy" once it loads. Switch the game back to English after. -->
-<testPlan title="French and Russian texts" build="@BUILD@">
+     UKRAINIAN DRAFT (2026-12-22, branch translation-uk, issue #37). Any map, any save with AutoDrive.
+     The Steam version takes its language from Steam, not the game's settings: with Steam shut, set both
+     "language" lines in steamapps\appmanifest_2300320.acf to "ukrainian" (FS25_Knowledge\GAME.md), start
+     Steam, launch. The game log then says "Language: uk", and the editor logs "editor texts: game
+     language uk, shown in uk" once it loads. Set Steam back to English after. -->
+<testPlan title="Ukrainian texts" build="@BUILD@">
     <test id="build" title="The game loaded this test version" auto="build"
           hint="Load any save with AutoDrive. This ticks by itself."/>
-    <test id="frLoaded" title="French: the editor picks French"
-          passLog="editor texts: game language f[rc], shown in fr"
-          hint="Quit. Game settings: language French (Français). Restart, load the save. Ticks by itself."/>
-    <test id="frLook" title="French: panel, tool card and help fit"
-          hint="Open the editor. Pick Smooth (lisser), press / for help. Text fits its boxes, no odd marks. PASS if so."/>
-    <test id="ruLoaded" title="Russian: the editor picks Russian"
-          passLog="editor texts: game language ru, shown in ru"
-          hint="Quit. Game settings: language Russian. Restart, load the save. Ticks by itself."/>
-    <test id="ruLook" title="Russian: panel, tool card and help fit"
-          hint="Open the editor. Pick Smooth (сгладить), press / for help. Letters are Russian, not boxes, and fit. PASS if so."/>
+    <test id="ukLoaded" title="Ukrainian: the editor picks Ukrainian"
+          passLog="editor texts: game language uk, shown in uk"
+          hint="Game set to Ukrainian through Steam. Load the save. Ticks by itself."/>
+    <test id="ukPanel" title="Ukrainian: panel and tool card"
+          hint="Open the editor. Pick Smooth (згладити). Letters are Ukrainian (і, ї, є, ґ show, not boxes) and fit the panel and card. PASS if so."/>
+    <test id="ukHelp" title="Ukrainian: help and manual"
+          hint="Press / for help, then browse the manual to the General page. Text is Ukrainian, wraps whole words, titles in capitals. PASS if so."/>
+    <test id="ukKeys" title="Ukrainian: the key names in the controls menu"
+          hint="Game menu, controls: the three AutoDrive Flyover keys read in Ukrainian (відкрити / закрити редактор). PASS if so."/>
 </testPlan>

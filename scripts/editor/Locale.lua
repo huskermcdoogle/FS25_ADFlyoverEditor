@@ -11,7 +11,7 @@ the engine's own l10n in modDesc (the one place it is reliable), which is why th
 Scope: panel and dialog labels, tool names, toggle options, section headers, card hints, NEXT lines,
 messages, each tool's one-line SUMMARY and the full WHAT / HOW / CONTROLS help.
 
-German lives in this file. Other languages are one file each under scripts/editor/locale/ (br, fr, ru),
+German lives in this file. Other languages are one file each under scripts/editor/locale/ (br, fr, ru, uk),
 listed in Prelude's EDITOR_FILES after this one. Adding a language: copy one of those files, keep the
 keys, change the values, add it to EDITOR_FILES. Any key with no entry falls back to English - the key
 itself for STRINGS, the bundled English lines for SUMMARIES / HELP - so a partial translation is safe

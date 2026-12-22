@@ -7,9 +7,10 @@ Thank you for helping! Each language is one file:
 | German | [`scripts/editor/Locale.lua`](../scripts/editor/Locale.lua) | complete |
 | Brazilian Portuguese (PT-BR) | [`scripts/editor/locale/br.lua`](../scripts/editor/locale/br.lua) | first draft, since 1.0.3.0 |
 | French | [`scripts/editor/locale/fr.lua`](../scripts/editor/locale/fr.lua) | first draft, new |
-| Russian | [`scripts/editor/locale/ru.lua`](../scripts/editor/locale/ru.lua) | first draft, new |
+| Russian | [`scripts/editor/locale/ru.lua`](../scripts/editor/locale/ru.lua) | first draft, since 1.0.3.5 |
+| Ukrainian | [`scripts/editor/locale/uk.lua`](../scripts/editor/locale/uk.lua) | first draft, on branch `translation-uk` |
 
-The Portuguese, French and Russian files are first drafts made with Claude's help. They need a native speaker to make them sound natural. French and Russian were asked for by players on KingMods.
+The Portuguese, French, Russian and Ukrainian files are first drafts made with Claude's help. They need a native speaker to make them sound natural. French and Russian were asked for by players on KingMods. Ukrainian was offered by Reks0079 on [issue #37](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/37); it was written from the English, not from the Russian.
 
 The game's language setting picks the file. Canadian French uses the French file.
 
@@ -149,24 +150,75 @@ To see which English texts a file is still missing, run from the repository fold
    - "выделено: %d   отмен: %d   поставлено: %d" in the status line
    - more words we chose: loop = петля, rotate = вращать, auto-hookup = автостыковка, pin the tool card = прикрепить, scope = охват, farm track = полевая дорога, fork = развилка, approach = подъезд
 
+## Ukrainian
+
+1. **Terms:**
+
+   | English | Ukrainian |
+   |---|---|
+   | waypoint | точка |
+   | span | відрізок |
+   | run | маршрут |
+   | junction / crossing | перехрестя / перетин |
+   | junction turn | поворот |
+   | lane | смуга |
+   | track | лінія |
+   | siding | роз'їзд |
+   | field loop | контур поля |
+   | field link | з'єднання поля |
+   | one-way / two-way | одностороння / двостороння |
+   | reverse-way | задній хід |
+   | primary / secondary | головна / другорядна |
+   | falloff | згасання |
+   | selection / picks | виділення / вибір |
+   | popup | меню |
+   | tool card | картка інструмента |
+   | Ground (the tool) | приземлити |
+   | Smooth / Straighten | згладити / випрямити |
+   | Convert / Merge | перетворити / об'єднати |
+   | undo / redo | скасувати / повторити |
+   | clear / build | очистити / побудувати |
+   | mouse wheel | коліщатко |
+
+2. **Words we are not sure about:**
+   - "приземлити" for *Ground* (put points back on the surface; it also raises buried points)
+   - "облишити" for *cancel*, because "скасувати" is already *undo*
+   - "згладити" for the junction card's *smooth* shape option. It shares its English key with the Smooth tool, so the card shows the verb where "плавна" is meant. Fixing it needs a code change.
+   - "вирівняти" for *relax* (a Smooth mode)
+   - "габаритний коридор" for the *swept path* of a vehicle
+   - "зчіпка" for a *rig* (tractor or truck with its trailer), "напівпричіп" for *semi*
+   - "проміжок частин" for *combo gap*
+   - "СЛІДОМ" for the *FOLLOW* header on the Move card
+   - "попутно / зустрічно" for *same way / opposite* (Parallel's flow)
+   - "СЕРВІС" for the *UTILITY* group (Name and Delete)
+   - "не на землі" for *off the ground* (it means both floating and buried points)
+   - "увімк. / вимк." for *on / off*, to keep labels short
+   - short forms used to save space: "точ." (points), "макс.", "вимк. (стоп на обрізці)"
+   - "вибрано %d   скасувань %d   поставлено %d" in the status line
+   - more words we chose: connect = з'єднати, auto-hookup = автоприєднання, rotate = обертати, scope = охоплення, farm track = польова дорога, fork = розвилка, approach = під'їзд, pin = закріпити, settings = налаштування, log = журнал
+
+3. **Field link** (new in 1.0.3.5) has its help, summary and button name in Ukrainian only so far. Its card labels are still English.
+
 ## Still in English in every language
 
-- The road runs card and its settings rows, the spline card's "new" / "edit placed", and the "last loop: ..." line on the field loop card. The help quotes these in English.
+- The road runs card and its settings rows, the field link card's rows, the spline card's "new" / "edit placed", and the "last loop: ..." line on the field loop card. The help quotes these in English.
 - The in-game test card (only in test builds).
 
 ## How to edit and save (in your browser, nothing to install)
 
-> **The translation branches are closed for now.** If you would like to help, leave a comment on [issue #16](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/16) and say which language. The maintainer will open a branch for it from the current release (for example `translation-fr` or `translation-ru`), then the steps below apply.
+> **Ukrainian is open** on the branch `translation-uk` (cut from 1.0.3.5); talk about it on [issue #37](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/37). For another language, open a new issue and say which one. The maintainer will open a branch for it from the current release (for example `translation-fr`), then the steps below apply.
 
 1. Accept the invitation to the repository (GitHub or your email).
 2. Open your language's file on its translation branch, for example:
-   <https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/blob/translation-pt-br/scripts/editor/locale/br.lua>
+   <https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/blob/translation-uk/scripts/editor/locale/uk.lua>
 3. Check that the branch name at the top left is your translation branch. Do not use `main`.
 4. Click the **pencil** icon (Edit this file) and change the text.
 5. Click **Commit changes...**, write a short note (for example "fix junction words"), and confirm.
 
 You can save as often as you like, a few lines or many. Every save goes to the translation branch only, and nothing reaches the released mod until the maintainer merges it.
 
-If you are unsure about a word, leave a comment on [issue #16](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/16) and we will talk it through.
+If you are unsure about a word, leave a comment on your language's issue (Ukrainian: [issue #37](https://github.com/huskermcdoogle/FS25_ADFlyoverEditor/issues/37)) and we will talk it through.
 
 To test in game, set the game to your language. The editor uses it automatically.
+
+In `uk.lua`, the six tools that pick a span (Parallel, Smooth, Straighten, Divide, Ground, Merge) share their first four help lines. They are written once, in `PICK` just above the `HELP` section, so fix them there.

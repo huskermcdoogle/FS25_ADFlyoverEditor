@@ -23,7 +23,7 @@ end
 
 dofile("scripts/editor/Help.lua")
 dofile("scripts/editor/Locale.lua")
-for _, f in ipairs({ "br", "fr", "ru" }) do
+for _, f in ipairs({ "br", "fr", "ru", "uk" }) do
     local fh = io.open("scripts/editor/locale/" .. f .. ".lua", "r")
     if fh then
         fh:close()
