@@ -166,6 +166,7 @@ To see which English texts a file is still missing, run from the repository fold
    | siding | роз'їзд |
    | field loop | контур поля |
    | field link | з'єднання поля |
+   | road runs (the tool) | уздовж доріг |
    | one-way / two-way | одностороння / двостороння |
    | reverse-way | задній хід |
    | primary / secondary | головна / другорядна |
@@ -188,6 +189,7 @@ To see which English texts a file is still missing, run from the repository fold
    - "габаритний коридор" for the *swept path* of a vehicle
    - "зчіпка" for a *rig* (tractor or truck with its trailer), "напівпричіп" for *semi*
    - "проміжок частин" for *combo gap*
+   - "уздовж доріг" for the *road runs* tool, "ручка" for a *handle* you drag, "нове / змінити наявне" for *new / edit placed*
    - "СЛІДОМ" for the *FOLLOW* header on the Move card
    - "попутно / зустрічно" for *same way / opposite* (Parallel's flow)
    - "СЕРВІС" for the *UTILITY* group (Name and Delete)
@@ -197,12 +199,23 @@ To see which English texts a file is still missing, run from the repository fold
    - "вибрано %d   скасувань %d   поставлено %d" in the status line
    - more words we chose: connect = з'єднати, auto-hookup = автоприєднання, rotate = обертати, scope = охоплення, farm track = польова дорога, fork = розвилка, approach = під'їзд, pin = закріпити, settings = налаштування, log = журнал
 
-3. **Field link** (new in 1.0.3.5) has its help, summary and button name in Ukrainian only so far. Its card labels are still English.
+3. **Newer lines, not checked by a native speaker yet** (2026-12-24): the block in `uk.lua` below the comment "Texts no other language file has yet". Reks0079 found that these had no line in the file at all.
 
-## Still in English in every language
+## Still in English
 
-- The road runs card and its settings rows, the field link card's rows, the spline card's "new" / "edit placed", and the "last loop: ..." line on the field loop card. The help quotes these in English.
-- The in-game test card (only in test builds).
+**In every language, until the code changes.** These are put together from pieces while the game runs, so a line in a language file cannot reach them yet:
+
+- Values with numbers and words mixed, such as "7.5 m wide, lanes 3.6 m apart", "clear 12 point(s)", "lay the mod's X" and "radius 8-12 m".
+- The "last loop: ..." line on the field loop card, and "split: ..." on the junction card.
+- Some field link reasons and warnings, such as "No road within 50 m square across from here."
+- The results the junction card lists under "last clear" and "last build", and why a place is not a junction.
+- The road detection view on the road runs card (only with verbose logging on) and the in-game test card (only in test builds).
+
+**In every language except Ukrainian.** These only need lines in the language file. `uk.lua` has them, below the comment "Texts no other language file has yet"; copy that block to add them to another language:
+
+- The lower half of the settings dialog (launch button, road runs, beta, debug).
+- The road runs card, the field link card, and the spline card's "new" / "edit placed". The help in the other languages quotes these in English.
+- The split / keep whole row on the junction card, the offset and hookup numbers on the Move card, and a few NEXT lines.
 
 ## How to edit and save (in your browser, nothing to install)
 
